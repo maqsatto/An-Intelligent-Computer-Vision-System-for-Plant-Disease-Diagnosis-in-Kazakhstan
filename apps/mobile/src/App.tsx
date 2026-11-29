@@ -8,8 +8,10 @@ import React, {
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   AppState,
   BackHandler,
+  Easing,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -23,7 +25,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import { MD3LightTheme, PaperProvider, BottomNavigation } from "react-native-paper";
+import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as Crypto from "expo-crypto";
@@ -37,16 +39,28 @@ import {
   signInOidc,
 } from "./auth";
 import { pollAssessment, runSubmission, type Draft } from "./flow";
-import { cropName, defaultCrop, historyLabel, type Knowledge } from "./knowledge";
-import { Button, Card, Chip, Heading, Label, Meta, Notice } from "./components";
+import { cropName, defaultCrop, type Knowledge } from "./knowledge";
+import {
+  Button,
+  Card,
+  Chip,
+  Heading,
+  Icon,
+  Label,
+  Meta,
+  Notice,
+  SectionHeader,
+  Stat,
+  Tag,
+} from "./components";
+import { HistoryCard } from "./HistoryCard";
 import { ResultView } from "./ResultView";
 import { ModelView } from "./ModelView";
-import { C, serif } from "./theme";
+import { C, fonts, shadows } from "./theme";
 
 type Screen =
   | "home"
-  | "crops"
-  | "capture"
+  | "scan"
   | "preview"
   | "progress"
   | "result"
@@ -55,25 +69,19 @@ type Screen =
   | "model";
 type Crop = Schemas["CatalogRead"]["crops"][number];
 
-const theme = {
-  ...MD3LightTheme,
-  colors: {
-    ...MD3LightTheme.colors,
-    primary: C.brand,
-    secondaryContainer: C.tint,
-    surface: C.surface,
-    onSurface: C.text,
-    onSurfaceVariant: C.muted,
-  },
-};
-
 function cropSupport(crop: Crop) {
-  if (!crop.can_assess) return "Сохранение фото без анализа";
+  if (crop.id === "auto") return "Модель определит культуру по фотографии";
+  if (!crop.can_assess) return "Можно сохранить фото без анализа";
   if (crop.support_status === "development")
     return crop.model_version?.startsWith("dev-synthetic")
       ? "Демонстрационная обработка"
       : "Анализ листа";
   return "Проверка листьев";
+}
+
+function initials(value?: string | null) {
+  const text = value?.trim();
+  return text ? text.slice(0, 1).toUpperCase() : "A";
 }
 
 function AppContent() {
@@ -121,6 +129,7 @@ function AppContent() {
   const sessionEpoch = useRef(0);
   const submitLock = useRef(false);
   const newAttempt = useRef<{ source: string; key: string } | null>(null);
+  const entrance = useRef(new Animated.Value(1)).current;
 
   const stop = useCallback(() => {
     active.current?.abort();
@@ -135,6 +144,16 @@ function AppContent() {
     },
     [stop],
   );
+
+  useEffect(() => {
+    entrance.setValue(0);
+    Animated.timing(entrance, {
+      toValue: 1,
+      duration: 220,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    }).start();
+  }, [entrance, screen]);
 
   const handleError = useCallback(
     (e: unknown) => {
@@ -189,7 +208,7 @@ function AppContent() {
     try {
       setKnowledge(await api.knowledge());
     } catch {
-      // The catalog and result ids still work without the optional copy.
+      // Catalog and stable condition ids still work without optional copy.
     }
   }, [api]);
 
@@ -249,7 +268,7 @@ function AppContent() {
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       if (screen === "home") return false;
-      navigate(screen === "preview" ? "capture" : "home");
+      navigate(screen === "preview" ? "scan" : "home");
       return true;
     });
     return () => sub.remove();
@@ -335,7 +354,7 @@ function AppContent() {
     setFeedback("");
     setFeedbackSent(false);
     setCrop(defaultCrop(catalog?.crops ?? []));
-    navigate("crops");
+    navigate("scan");
   };
 
   const pick = async (camera: boolean) => {
@@ -569,46 +588,16 @@ function AppContent() {
       .finally(() => setBusy(false));
   };
 
-  const rows = (items: Schemas["ObservationRead"][]) =>
-    items.map((o) => {
-      const last = o.assessments.at(-1);
-      const status = last
-        ? {
-            queued: "В очереди",
-            running: "Анализируется",
-            completed: "Результат готов",
-            failed: "Технический сбой",
-          }[last.status]
-        : "Сохранено без анализа";
-      return (
-        <Pressable
-          key={o.id}
-          onPress={() => void openObservation(o)}
-          accessibilityRole="button"
-          style={({ pressed }) => [s.row, pressed && { opacity: 0.75 }]}
-        >
-          <View style={s.rowTop}>
-            <Text style={s.rowTitle}>{historyLabel(knowledge, o)}</Text>
-            <Text style={s.rowDate}>
-              {new Date(o.captured_at).toLocaleDateString("ru-RU")}
-            </Text>
-          </View>
-          <Text style={s.rowStatus}>{status}</Text>
-          {o.notes && (
-            <Text numberOfLines={2} style={s.rowNote}>
-              {o.notes}
-            </Text>
-          )}
-        </Pressable>
-      );
-    });
-
   const researchModel =
     catalog?.crops.some(
-      (c) => c.model_version && !c.model_version.startsWith("dev-synthetic"),
+      (item) => item.model_version && !item.model_version.startsWith("dev-synthetic"),
     ) ?? false;
   const primary =
-    screen === "home" || screen === "history" || screen === "crops";
+    screen === "home" || screen === "history" || screen === "scan";
+  const cropCount =
+    catalog?.crops.filter((item) => item.id !== "auto").length ?? 8;
+  const classesCount = catalog?.crops.find((item) => item.id === "auto")?.classes
+    .length;
 
   return (
     <SafeAreaView style={s.safe} edges={["top", "bottom"]}>
@@ -617,27 +606,40 @@ function AppContent() {
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <View style={s.top}>
+        <View style={s.header}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="На главную"
             onPress={() => navigate("home")}
             style={s.brandButton}
           >
-            <Text style={s.brand}>
-              {primary ? "AgroVision" : "‹ AgroVision"}
-            </Text>
+            <LinearGradient
+              colors={["#2C8F55", C.brand]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={s.logo}
+            >
+              <Icon name="leaf" size={21} color={C.surface} />
+            </LinearGradient>
+            <View>
+              <Text style={s.brand}>AgroVision</Text>
+              <Text style={s.brandCaption}>
+                {primary ? "полевой помощник" : "назад к наблюдениям"}
+              </Text>
+            </View>
           </Pressable>
-          <View style={s.topActions}>
+          <View style={s.headerActions}>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel="О модели"
               onPress={() => navigate("model")}
-              style={s.topLink}
+              style={s.iconButton}
             >
-              <Text style={s.topLinkText}>О модели</Text>
+              <Icon name="chart-box-outline" size={21} color={C.text} />
             </Pressable>
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={token ? "Аккаунт" : "Войти"}
               onPress={() =>
                 token
                   ? Alert.alert(
@@ -650,14 +652,19 @@ function AppContent() {
                     )
                   : navigate("login")
               }
-              style={s.topLink}
+              style={[s.avatar, !token && { backgroundColor: C.surfaceAlt }]}
             >
-              <Text style={s.topLinkText}>
-                {token ? "Аккаунт" : "Войти"}
-              </Text>
+              {token ? (
+                <Text style={s.avatarText}>
+                  {initials(actor?.display_name ?? "A")}
+                </Text>
+              ) : (
+                <Icon name="account-outline" size={19} color={C.brandDark} />
+              )}
             </Pressable>
           </View>
         </View>
+
         <ScrollView
           contentContainerStyle={s.content}
           keyboardShouldPersistTaps="handled"
@@ -667,9 +674,11 @@ function AppContent() {
                 refreshing={refreshing}
                 onRefresh={() => {
                   setRefreshing(true);
-                  Promise.all([loadCatalog(), loadKnowledge(), loadHistory()]).finally(
-                    () => setRefreshing(false),
-                  );
+                  Promise.all([
+                    loadCatalog(),
+                    loadKnowledge(),
+                    loadHistory(),
+                  ]).finally(() => setRefreshing(false));
                 }}
                 tintColor={C.brand}
               />
@@ -686,476 +695,676 @@ function AppContent() {
           {error !== "" && (
             <Notice tone="bad" body={error}>
               <Button
-                variant="secondary"
-                label="Закрыть сообщение"
+                variant="ghost"
+                label="Закрыть"
                 onPress={() => setError("")}
+                style={s.inlineButton}
               />
             </Notice>
           )}
 
-          {screen === "home" && (
-            <>
-              <View style={s.pill}>
-                <Text style={s.pillText}>Полевой помощник</Text>
-              </View>
-              <Heading
-                title="Забота о растениях начинается с фото"
-                body="Сохраните наблюдение и проверьте видимые признаки на листе."
-              />
-              <View style={s.hero}>
-                <Text style={s.heroTitle}>Что с моим растением?</Text>
-                <Text style={s.heroBody}>
-                  Снимите один лист крупным планом. Культуру можно выбрать
-                  вручную или оставить «Авто».
-                </Text>
-              </View>
-              <Button label="Новое наблюдение" onPress={start} />
-              <View style={s.sectionRow}>
-                <Text style={s.sectionTitle}>Последние наблюдения</Text>
-                {history.length > 0 && (
+          <Animated.View
+            style={{
+              opacity: entrance,
+              transform: [
+                {
+                  translateY: entrance.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [8, 0],
+                  }),
+                },
+              ],
+              gap: 14,
+            }}
+          >
+            {screen === "home" && (
+              <>
+                <LinearGradient
+                  colors={["#1B6B3A", "#2F8C55"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={s.hero}
+                >
+                  <View style={s.heroOrbOne} />
+                  <View style={s.heroOrbTwo} />
+                  <View style={s.heroPill}>
+                    <Icon name="leaf" size={14} color={C.surface} />
+                    <Text style={s.heroPillText}>
+                      {cropCount} культур · Авто
+                    </Text>
+                  </View>
+                  <Text style={s.heroTitle}>Проверьте лист{"\n"}за минуту</Text>
+                  <Text style={s.heroBody}>
+                    Снимите один лист крупным планом — покажем вероятные
+                    признаки и что делать дальше.
+                  </Text>
                   <Pressable
-                    onPress={() => {
-                      navigate("history");
-                      void loadHistory();
-                    }}
+                    onPress={start}
+                    style={({ pressed }) => [
+                      s.heroButton,
+                      pressed && { opacity: 0.86 },
+                    ]}
                   >
-                    <Text style={s.linkText}>Вся история</Text>
+                    <Icon name="camera-plus-outline" size={20} color={C.brandDark} />
+                    <Text style={s.heroButtonText}>Сканировать лист</Text>
                   </Pressable>
-                )}
-              </View>
-              {history.length ? (
-                rows(history.slice(0, 3))
-              ) : (
-                <Notice
-                  title={token ? "Пока нет наблюдений" : "Ваша история в одном месте"}
-                  body={
-                    token
-                      ? "Первое фото появится здесь после сохранения."
-                      : "Войдите, чтобы сохранять снимки и возвращаться к результатам."
-                  }
-                />
-              )}
-              <Card>
-                <Label>Как это работает</Label>
-                <Text style={s.body}>Один лист · мягкий дневной свет · без фильтров.</Text>
-                <Text style={s.muted}>
-                  Модель показывает гипотезы по видимым признакам. Для
-                  подтверждения причины нужен специалист.
-                </Text>
-                <Button
-                  variant="secondary"
-                  label="О модели и метриках"
-                  onPress={() => navigate("model")}
-                />
-              </Card>
-              {!catalog && (
-                <Button
-                  variant="secondary"
-                  label="Повторить подключение"
-                  onPress={() => void loadCatalog()}
-                />
-              )}
-            </>
-          )}
+                </LinearGradient>
 
-          {screen === "login" && (
-            <>
-              <Heading
-                eyebrow="Аккаунт"
-                title="Ваши наблюдения — под защитой"
-                body="Войдите, чтобы сохранять снимки и видеть только свою историю."
-              />
-              {authMode === "password" ? (
-                <>
-                  {registering && (
-                    <TextInput
-                      accessibilityLabel="Имя"
-                      style={s.input}
-                      value={displayName}
-                      onChangeText={setDisplayName}
-                      placeholder="Имя (необязательно)"
-                      placeholderTextColor={C.muted}
-                      maxLength={80}
-                    />
-                  )}
-                  <TextInput
-                    accessibilityLabel="Email"
-                    style={s.input}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    keyboardType="email-address"
-                    textContentType="emailAddress"
-                    value={email}
-                    onChangeText={setEmail}
-                    placeholder="Email"
-                    placeholderTextColor={C.muted}
+                <View style={s.statsRow}>
+                  <Stat
+                    value={String(cropCount)}
+                    label="культур"
+                    icon="sprout"
                   />
-                  <TextInput
-                    accessibilityLabel="Пароль"
-                    style={s.input}
-                    secureTextEntry
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    textContentType={registering ? "newPassword" : "password"}
-                    value={password}
-                    onChangeText={setPassword}
-                    placeholder={
-                      registering ? "Пароль (минимум 8 символов)" : "Пароль"
-                    }
-                    placeholderTextColor={C.muted}
-                    maxLength={128}
+                  <Stat
+                    value={classesCount ? String(classesCount) : "47"}
+                    label="классов"
+                    icon="shape-outline"
                   />
-                </>
-              ) : authMode === "development" ? (
-                <>
-                  <Notice
-                    tone="warn"
-                    title="Вход для локальной разработки"
-                    body="Введите подписанный токен оператора. Он хранится только в памяти приложения и исчезнет после закрытия."
-                  />
-                  <TextInput
-                    accessibilityLabel="Токен оператора"
-                    style={s.input}
-                    secureTextEntry
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    value={operatorToken}
-                    onChangeText={setOperatorToken}
-                    placeholder="Bearer token"
-                    placeholderTextColor={C.muted}
-                  />
-                </>
-              ) : (
-                <Notice
-                  title="Безопасный вход"
-                  body="Откроется страница вашего провайдера. Пароль не передаётся AgroVision."
-                />
-              )}
-              <Button
-                disabled={
-                  busy ||
-                  (authMode === "development" && !operatorToken.trim()) ||
-                  (authMode === "password" &&
-                    (!email.trim() ||
-                      (registering ? password.length < 8 : !password)))
-                }
-                label={
-                  busy
-                    ? "Подключаемся…"
-                    : authMode === "password" && registering
-                      ? "Создать аккаунт"
-                      : "Войти"
-                }
-                onPress={() => void login()}
-              />
-              {authMode === "password" && (
-                <Button
-                  variant="secondary"
-                  label={registering ? "У меня уже есть аккаунт" : "Создать аккаунт"}
-                  onPress={() => {
-                    setRegistering((v) => !v);
-                    setError("");
+                  <Stat value="1" label="лист" icon="leaf" />
+                </View>
+
+                <SectionHeader
+                  title="Последние наблюдения"
+                  action={history.length ? "Все" : undefined}
+                  onAction={() => {
+                    navigate("history");
+                    void loadHistory();
                   }}
                 />
-              )}
-              <Button
-                variant="secondary"
-                label="Вернуться на главную"
-                onPress={() => navigate("home")}
-              />
-            </>
-          )}
+                {history.length ? (
+                  <View style={{ gap: 9 }}>
+                    {history.slice(0, 3).map((item) => (
+                      <HistoryCard
+                        key={item.id}
+                        api={api}
+                        knowledge={knowledge}
+                        observation={item}
+                        compact
+                        onPress={() => void openObservation(item)}
+                      />
+                    ))}
+                  </View>
+                ) : (
+                  <Card style={s.emptyCard}>
+                    <View style={s.emptyIcon}>
+                      <Icon name="leaf" size={26} color={C.brand} />
+                    </View>
+                    <View style={{ flex: 1, gap: 3 }}>
+                      <Text style={s.cardTitle}>
+                        {token ? "Пока нет наблюдений" : "История под защитой"}
+                      </Text>
+                      <Text style={s.muted}>
+                        {token
+                          ? "Первое фото появится здесь после сохранения."
+                          : "Войдите, чтобы сохранять снимки и возвращаться к результатам."}
+                      </Text>
+                    </View>
+                    {!token && (
+                      <Button
+                        variant="ghost"
+                        label="Войти"
+                        onPress={() => navigate("login")}
+                        style={s.inlineButton}
+                      />
+                    )}
+                  </Card>
+                )}
 
-          {screen === "crops" && (
-            <>
-              <Heading
-                eyebrow="Шаг 1"
-                title="Какая это культура?"
-                body="«Авто» определит культуру по фотографии. Можно указать вручную, если уверены."
-              />
-              <View style={s.chips}>
-                {catalog?.crops.map((c) => (
-                  <Chip
-                    key={c.id}
-                    label={c.name_ru}
-                    selected={crop?.id === c.id}
-                    disabled={c.id === "auto" && !c.can_assess}
-                    onPress={() => setCrop(c)}
-                  />
-                ))}
-              </View>
-              {crop && (
-                <Card>
-                  <Label>{crop.name_ru}</Label>
-                  <Text style={s.muted}>{cropSupport(crop)}</Text>
-                  {!crop.can_assess && (
-                    <Text style={s.muted}>
-                      Для этой культуры доступно только сохранение фото без
-                      анализа.
-                    </Text>
-                  )}
+                <SectionHeader title="Как это работает" />
+                <Card style={{ gap: 16 }}>
+                  {[
+                    {
+                      icon: "sprout" as const,
+                      title: "Выберите культуру",
+                      body: "Или оставьте «Авто» — модель определит её по фото.",
+                    },
+                    {
+                      icon: "camera-outline" as const,
+                      title: "Снимите один лист",
+                      body: "Крупно, в фокусе, при мягком дневном свете.",
+                    },
+                    {
+                      icon: "chart-line" as const,
+                      title: "Получите разбор",
+                      body: "Вероятные признаки, качество снимка и рекомендации.",
+                    },
+                  ].map((step, index) => (
+                    <View key={step.title} style={s.step}>
+                      <View style={s.stepNumber}>
+                        <Text style={s.stepNumberText}>{index + 1}</Text>
+                      </View>
+                      <View style={{ flex: 1, gap: 2 }}>
+                        <Text style={s.cardTitle}>{step.title}</Text>
+                        <Text style={s.muted}>{step.body}</Text>
+                      </View>
+                      <Icon name={step.icon} size={22} color={C.brand} />
+                    </View>
+                  ))}
                 </Card>
-              )}
-              {!catalog && (
+
+                <Card style={s.modelCard}>
+                  <View style={s.modelIcon}>
+                    <Icon name="chart-box-outline" size={24} color={C.brand} />
+                  </View>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text style={s.cardTitle}>AgroVision KZ</Text>
+                    <Text style={s.muted}>
+                      Метрики, культуры и ограничения модели.
+                    </Text>
+                  </View>
+                  <Button
+                    variant="ghost"
+                    label="Открыть"
+                    onPress={() => navigate("model")}
+                    style={s.inlineButton}
+                  />
+                </Card>
+                <Meta>
+                  Результат носит ориентировочный характер и не заменяет осмотр
+                  агронома или лабораторный анализ.
+                </Meta>
+              </>
+            )}
+
+            {screen === "scan" && (
+              <>
+                <Heading
+                  eyebrow="Новый анализ"
+                  title="Что фотографируем?"
+                  body="Выберите культуру или оставьте «Авто» — так проще, если не уверены."
+                />
+                <View style={s.chips}>
+                  {catalog?.crops.map((item) => (
+                    <Chip
+                      key={item.id}
+                      label={item.name_ru}
+                      selected={crop?.id === item.id}
+                      disabled={item.id === "auto" && !item.can_assess}
+                      icon={
+                        item.id === "auto"
+                          ? "auto-fix"
+                          : item.id === "wheat"
+                            ? "grain"
+                            : item.id === "apple"
+                              ? "apple"
+                              : item.id === "grape"
+                                ? "fruit-grapes"
+                                : "sprout"
+                      }
+                      onPress={() => setCrop(item)}
+                    />
+                  ))}
+                </View>
+                {crop && (
+                  <Card style={s.selectedCard}>
+                    <View style={s.selectedIcon}>
+                      <Icon
+                        name={crop.id === "auto" ? "auto-fix" : "sprout"}
+                        size={22}
+                        color={C.brand}
+                      />
+                    </View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={s.cardTitle}>{crop.name_ru}</Text>
+                      <Text style={s.muted}>{cropSupport(crop)}</Text>
+                    </View>
+                    {crop.id === "auto" && <Tag>рекомендуется</Tag>}
+                  </Card>
+                )}
+                {!catalog && (
+                  <Button
+                    variant="secondary"
+                    label="Загрузить каталог"
+                    onPress={() => void loadCatalog()}
+                  />
+                )}
+                <Card style={s.captureCard}>
+                  <View style={s.captureIcon}>
+                    <Icon name="camera-outline" size={30} color={C.brand} />
+                  </View>
+                  <Text style={s.captureTitle}>Один лист крупным планом</Text>
+                  <Text style={[s.muted, { textAlign: "center" }]}>
+                    Резкость · равномерный свет · весь лист в кадре
+                  </Text>
+                  <Button
+                    disabled={!crop || busy}
+                    loading={busy}
+                    label={busy ? "Подготавливаем фото…" : "Открыть камеру"}
+                    icon="camera"
+                    onPress={() => void pick(true)}
+                    style={{ width: "100%" }}
+                  />
+                  <Button
+                    variant="secondary"
+                    disabled={!crop || busy}
+                    label="Выбрать из галереи"
+                    icon="image-multiple-outline"
+                    onPress={() => void pick(false)}
+                    style={{ width: "100%" }}
+                  />
+                </Card>
+                {!crop?.can_assess && crop && (
+                  <Notice
+                    tone="warn"
+                    title="Анализ пока недоступен"
+                    body="Фото и заметку можно сохранить в истории без вывода модели."
+                  />
+                )}
+                <View style={s.tipsRow}>
+                  <Tag>без фильтров</Tag>
+                  <Tag>один лист</Tag>
+                  <Tag>дневной свет</Tag>
+                </View>
+                <Meta>
+                  Из галереи передаётся только выбранный снимок. Камера
+                  запрашивает разрешение при съёмке.
+                </Meta>
+              </>
+            )}
+
+            {screen === "preview" && draft && (
+              <>
+                <Heading
+                  eyebrow="Шаг 2"
+                  title="Проверьте снимок"
+                  body="Хороший кадр важнее количества фотографий."
+                />
+                <View style={s.previewWrap}>
+                  <Image
+                    source={{ uri: draft.uri }}
+                    style={s.previewImage}
+                    accessibilityLabel="Основной снимок листа"
+                  />
+                  <View style={s.previewBadge}>
+                    <Icon name="leaf" size={14} color={C.surface} />
+                    <Text style={s.previewBadgeText}>
+                      {cropName(knowledge, crop?.id ?? "auto", crop?.name_ru)}
+                    </Text>
+                  </View>
+                </View>
+                <Card style={{ gap: 10 }}>
+                  <Label>Заметка</Label>
+                  <TextInput
+                    accessibilityLabel="Заметка к наблюдению"
+                    style={[s.input, { minHeight: 92, textAlignVertical: "top" }]}
+                    multiline
+                    maxLength={1000}
+                    value={draft.notes}
+                    onChangeText={(notes) => setDraft({ ...draft, notes })}
+                    placeholder="Что вы заметили? Необязательно"
+                    placeholderTextColor={C.muted}
+                  />
+                  <Meta>{draft.notes.length}/1000 · без привязки к участку</Meta>
+                </Card>
+                <Button
+                  label={
+                    crop?.can_assess
+                      ? "Отправить на анализ"
+                      : "Сохранить без анализа"
+                  }
+                  icon="send-outline"
+                  onPress={() => void submit()}
+                />
                 <Button
                   variant="secondary"
-                  label="Загрузить каталог"
-                  onPress={() => void loadCatalog()}
+                  label="Переснять фото"
+                  icon="camera-retake-outline"
+                  onPress={() => navigate("scan")}
                 />
-              )}
-              <Button
-                label="Продолжить"
-                disabled={!crop}
-                onPress={() => navigate("capture")}
-              />
-              <Button
-                variant="secondary"
-                label="На главную"
-                onPress={() => navigate("home")}
-              />
-            </>
-          )}
-
-          {screen === "capture" && (
-            <>
-              <Heading
-                eyebrow="Шаг 2"
-                title={`${crop?.name_ru ?? "Растение"} · лист`}
-                body={
-                  crop?.id === "auto"
-                    ? "Снимите один лист крупным планом — культуру определит модель."
-                    : "Найдите лист с заметными признаками. Снимайте при мягком дневном свете."
-                }
-              />
-              {!crop?.can_assess && (
                 <Notice
-                  tone="warn"
-                  title="Анализ пока недоступен"
-                  body="Фото и заметку можно сохранить в истории без диагностического вывода."
+                  tone="info"
+                  title="Что дальше"
+                  body="Снимок загрузится в вашу историю. Анализ продолжится на сервере, даже если закрыть экран."
                 />
-              )}
-              <View style={s.capture}>
-                <Text style={s.captureTitle}>
-                  Один лист{"\n"}крупным планом
-                </Text>
-                <Text style={s.captureHint}>
-                  Резкость · равномерный свет · весь лист в кадре
-                </Text>
-              </View>
-              <Button
-                disabled={busy}
-                loading={busy}
-                label={busy ? "Подготавливаем фото…" : "Открыть камеру"}
-                onPress={() => void pick(true)}
-              />
-              <Button
-                variant="secondary"
-                disabled={busy}
-                label="Выбрать из галереи"
-                onPress={() => void pick(false)}
-              />
-              <Button
-                variant="secondary"
-                label="Изменить культуру"
-                onPress={() => navigate("crops")}
-              />
-              <Meta>
-                Разрешение камеры запрашивается только при съёмке. Из галереи
-                передаётся только выбранный снимок.
-              </Meta>
-            </>
-          )}
+              </>
+            )}
 
-          {screen === "preview" && draft && (
-            <>
-              <Heading
-                eyebrow="Шаг 3"
-                title="Всё хорошо видно?"
-                body="Проверьте резкость и освещение перед отправкой."
-              />
-              <Image
-                source={{ uri: draft.uri }}
-                style={s.photo}
-                accessibilityLabel="Основной снимок листа"
-              />
-              <View style={s.rowInline}>
-                <Text style={s.body}>{cropName(knowledge, crop?.id ?? "auto", crop?.name_ru)} · лист</Text>
-                <Text style={s.muted}>Одно фото — один анализ</Text>
-              </View>
-              <TextInput
-                accessibilityLabel="Заметка к наблюдению"
-                style={[s.input, { minHeight: 100, textAlignVertical: "top" }]}
-                multiline
-                maxLength={1000}
-                value={draft.notes}
-                onChangeText={(notes) => setDraft({ ...draft, notes })}
-                placeholder="Что вы заметили? Заметка необязательна"
-                placeholderTextColor={C.muted}
-              />
-              <Meta>{draft.notes.length}/1000 · запись без привязки к участку</Meta>
-              <Button
-                label={
-                  crop?.can_assess
-                    ? "Отправить на анализ"
-                    : "Сохранить без анализа"
-                }
-                onPress={() => void submit()}
-              />
-              <Button
-                variant="secondary"
-                label="Переснять фото"
-                onPress={() => navigate("capture")}
-              />
-              <Meta>
-                Снимок будет загружен на сервер и сохранён в вашей истории. Для
-                отправки нужна сеть.
-              </Meta>
-            </>
-          )}
-
-          {screen === "progress" && (
-            <>
-              <Heading
-                eyebrow="Обработка"
-                title={
-                  assessment?.status === "running"
-                    ? "Рассматриваем снимок"
-                    : "Сохраняем наблюдение"
-                }
-                body="Можно вернуться к истории. Принятая сервером оценка продолжится."
-              />
-              {image && <Image source={image} style={s.photo} />}
-              <Card style={{ alignItems: "center" }}>
-                {busy && <ActivityIndicator size="large" color={C.brand} />}
-                <Text accessibilityLiveRegion="polite" style={s.progressText}>
-                  {assessment
-                    ? {
-                        queued: "Оценка принята в очередь",
-                        running: "Выполняется обработка",
-                        completed: "Готово",
-                        failed: "Обработка завершилась с ошибкой",
-                      }[assessment.status]
-                    : stage}
-                </Text>
-                <Text style={s.muted}>
-                  Первый запуск KZ-модели может занять до минуты: сервер
-                  загружает ансамбль.
-                </Text>
-              </Card>
-              {!busy && (
-                <Button
-                  label="Продолжить"
-                  onPress={() =>
-                    void (newAttempt.current
-                      ? retryFailed()
-                      : assessment
-                        ? resume()
-                        : submit())
+            {screen === "progress" && (
+              <>
+                <Heading
+                  eyebrow="Обработка"
+                  title={
+                    assessment?.status === "running"
+                      ? "Рассматриваем снимок"
+                      : "Сохраняем наблюдение"
                   }
+                  body="Можно вернуться к истории. Принятая сервером оценка продолжится."
                 />
-              )}
-              <Button
-                variant="secondary"
-                label="Открыть историю"
-                onPress={() => {
+                {image && <Image source={image} style={s.progressImage} />}
+                <Card style={{ alignItems: "center", gap: 12 }}>
+                  {busy ? (
+                    <ActivityIndicator size="large" color={C.brand} />
+                  ) : (
+                    <View style={s.progressIcon}>
+                      <Icon name="check-circle-outline" size={30} color={C.brand} />
+                    </View>
+                  )}
+                  <Text accessibilityLiveRegion="polite" style={s.progressText}>
+                    {assessment
+                      ? {
+                          queued: "Оценка принята в очередь",
+                          running: "Выполняется обработка",
+                          completed: "Готово",
+                          failed: "Обработка завершилась с ошибкой",
+                        }[assessment.status]
+                      : stage}
+                  </Text>
+                  <Text style={[s.muted, { textAlign: "center" }]}>
+                    Первый запуск модели может занять до минуты: сервер
+                    загружает ансамбль.
+                  </Text>
+                </Card>
+                {!busy && (
+                  <Button
+                    label="Продолжить"
+                    icon="arrow-right"
+                    onPress={() =>
+                      void (newAttempt.current
+                        ? retryFailed()
+                        : assessment
+                          ? resume()
+                          : submit())
+                    }
+                  />
+                )}
+                <Button
+                  variant="secondary"
+                  label="Открыть историю"
+                  icon="history"
+                  onPress={() => {
+                    navigate("history");
+                    void loadHistory();
+                  }}
+                />
+                <Meta>
+                  Уход с экрана прекращает ожидание на устройстве. Сохранённые
+                  записи остаются на сервере.
+                </Meta>
+              </>
+            )}
+
+            {screen === "result" && (
+              <ResultView
+                assessment={assessment}
+                image={image}
+                knowledge={knowledge}
+                busy={busy}
+                feedback={feedback}
+                feedbackSent={feedbackSent}
+                onFeedbackChange={setFeedback}
+                onFeedback={sendFeedback}
+                onNew={start}
+                onHistory={() => {
                   navigate("history");
                   void loadHistory();
                 }}
+                onDelete={() =>
+                  Alert.alert(
+                    "Удалить наблюдение?",
+                    "Фото и результаты станут недоступны.",
+                    [
+                      { text: "Отмена" },
+                      {
+                        text: "Удалить",
+                        style: "destructive",
+                        onPress: removeObservation,
+                      },
+                    ],
+                  )
+                }
+                showDelete={Boolean(observation || assessment)}
+                onRetry={() => void retryFailed()}
+                onResume={() => void resume()}
               />
-              <Meta>
-                Уход с экрана прекращает ожидание на устройстве. Уже сохранённые
-                записи остаются на сервере.
-              </Meta>
-            </>
-          )}
+            )}
 
-          {screen === "result" && (
-            <ResultView
-              assessment={assessment}
-              image={image}
-              knowledge={knowledge}
-              busy={busy}
-              feedback={feedback}
-              feedbackSent={feedbackSent}
-              onFeedbackChange={setFeedback}
-              onFeedback={sendFeedback}
-              onNew={start}
-              onHistory={() => {
-                navigate("history");
-                void loadHistory();
-              }}
-              onDelete={() =>
-                Alert.alert(
-                  "Удалить наблюдение?",
-                  "Фото и результаты станут недоступны.",
-                  [
-                    { text: "Отмена" },
-                    {
-                      text: "Удалить",
-                      style: "destructive",
-                      onPress: removeObservation,
-                    },
-                  ],
-                )
-              }
-              showDelete={Boolean(observation || assessment)}
-              onRetry={() => void retryFailed()}
-              onResume={() => void resume()}
-            />
-          )}
-
-          {screen === "history" && (
-            <>
-              <Heading
-                eyebrow="Архив"
-                title="История наблюдений"
-                body="Ваши снимки и предварительные результаты."
-              />
-              {!token ? (
-                <Button label="Войти" onPress={() => navigate("login")} />
-              ) : history.length ? (
-                rows(history)
-              ) : (
-                <Notice
-                  title="Пока нет наблюдений"
-                  body="Создайте первое наблюдение — оно появится здесь после сохранения."
+            {screen === "history" && (
+              <>
+                <Heading
+                  eyebrow="Архив"
+                  title="История наблюдений"
+                  body="Снимки и результаты, к которым можно вернуться."
                 />
-              )}
-              {cursor && (
+                {!token ? (
+                  <Card style={s.emptyCard}>
+                    <View style={s.emptyIcon}>
+                      <Icon name="history" size={26} color={C.brand} />
+                    </View>
+                    <View style={{ flex: 1, gap: 3 }}>
+                      <Text style={s.cardTitle}>Войдите в аккаунт</Text>
+                      <Text style={s.muted}>
+                        История хранится приватно и доступна только вам.
+                      </Text>
+                    </View>
+                    <Button
+                      variant="ghost"
+                      label="Войти"
+                      onPress={() => navigate("login")}
+                      style={s.inlineButton}
+                    />
+                  </Card>
+                ) : history.length ? (
+                  <View style={{ gap: 9 }}>
+                    {history.map((item) => (
+                      <HistoryCard
+                        key={item.id}
+                        api={api}
+                        knowledge={knowledge}
+                        observation={item}
+                        onPress={() => void openObservation(item)}
+                      />
+                    ))}
+                  </View>
+                ) : (
+                  <Card style={s.emptyCard}>
+                    <View style={s.emptyIcon}>
+                      <Icon name="leaf" size={26} color={C.brand} />
+                    </View>
+                    <View style={{ flex: 1, gap: 3 }}>
+                      <Text style={s.cardTitle}>Пока нет наблюдений</Text>
+                      <Text style={s.muted}>
+                        Создайте первое — оно появится здесь после сохранения.
+                      </Text>
+                    </View>
+                  </Card>
+                )}
+                {cursor && (
+                  <Button
+                    variant="secondary"
+                    label="Показать ещё"
+                    onPress={() => void loadHistory(true)}
+                  />
+                )}
                 <Button
-                  variant="secondary"
-                  label="Показать ещё"
-                  onPress={() => void loadHistory(true)}
+                  label="Новое наблюдение"
+                  icon="camera-plus-outline"
+                  onPress={start}
                 />
-              )}
-              <Button label="Новое наблюдение" onPress={start} />
-            </>
-          )}
+              </>
+            )}
 
-          {screen === "model" && <ModelView api={api} />}
+            {screen === "login" && (
+              <>
+                <View style={s.loginHero}>
+                  <LinearGradient
+                    colors={["#2C8F55", C.brand]}
+                    style={s.loginLogo}
+                  >
+                    <Icon name="leaf" size={30} color={C.surface} />
+                  </LinearGradient>
+                  <Text style={s.loginTitle}>Ваши наблюдения под защитой</Text>
+                  <Text style={[s.muted, { textAlign: "center" }]}>
+                    Войдите, чтобы сохранять снимки и видеть только свою
+                    историю.
+                  </Text>
+                </View>
+                <Card style={{ gap: 12 }}>
+                  {authMode === "password" ? (
+                    <>
+                      {registering && (
+                        <TextInput
+                          accessibilityLabel="Имя"
+                          style={s.input}
+                          value={displayName}
+                          onChangeText={setDisplayName}
+                          placeholder="Имя (необязательно)"
+                          placeholderTextColor={C.muted}
+                          maxLength={80}
+                        />
+                      )}
+                      <TextInput
+                        accessibilityLabel="Email"
+                        style={s.input}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        keyboardType="email-address"
+                        textContentType="emailAddress"
+                        value={email}
+                        onChangeText={setEmail}
+                        placeholder="Email"
+                        placeholderTextColor={C.muted}
+                      />
+                      <TextInput
+                        accessibilityLabel="Пароль"
+                        style={s.input}
+                        secureTextEntry
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        textContentType={registering ? "newPassword" : "password"}
+                        value={password}
+                        onChangeText={setPassword}
+                        placeholder={
+                          registering
+                            ? "Пароль (минимум 8 символов)"
+                            : "Пароль"
+                        }
+                        placeholderTextColor={C.muted}
+                        maxLength={128}
+                      />
+                    </>
+                  ) : authMode === "development" ? (
+                    <>
+                      <Notice
+                        tone="warn"
+                        title="Вход для локальной разработки"
+                        body="Введите подписанный токен оператора. Он хранится только в памяти."
+                      />
+                      <TextInput
+                        accessibilityLabel="Токен оператора"
+                        style={s.input}
+                        secureTextEntry
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        value={operatorToken}
+                        onChangeText={setOperatorToken}
+                        placeholder="Bearer token"
+                        placeholderTextColor={C.muted}
+                      />
+                    </>
+                  ) : (
+                    <Notice
+                      title="Безопасный вход"
+                      body="Откроется страница провайдера. Пароль не передаётся AgroVision."
+                    />
+                  )}
+                  <Button
+                    disabled={
+                      busy ||
+                      (authMode === "development" && !operatorToken.trim()) ||
+                      (authMode === "password" &&
+                        (!email.trim() ||
+                          (registering ? password.length < 8 : !password)))
+                    }
+                    loading={busy}
+                    label={
+                      authMode === "password" && registering
+                        ? "Создать аккаунт"
+                        : "Войти"
+                    }
+                    icon="login"
+                    onPress={() => void login()}
+                  />
+                  {authMode === "password" && (
+                    <Button
+                      variant="ghost"
+                      label={
+                        registering
+                          ? "У меня уже есть аккаунт"
+                          : "Создать аккаунт"
+                      }
+                      onPress={() => {
+                        setRegistering((value) => !value);
+                        setError("");
+                      }}
+                    />
+                  )}
+                </Card>
+                <Button
+                  variant="ghost"
+                  label="Вернуться на главную"
+                  icon="arrow-left"
+                  onPress={() => navigate("home")}
+                />
+              </>
+            )}
+
+            {screen === "model" && <ModelView api={api} />}
+          </Animated.View>
         </ScrollView>
+
         {primary && (
-          <BottomNavigation.Bar
-            safeAreaInsets={{ bottom: 0 }}
-            navigationState={{
-              index: screen === "home" ? 0 : screen === "crops" ? 1 : 2,
-              routes: [
-                { key: "home", title: "Главная", focusedIcon: "home-outline" },
-                { key: "crops", title: "Снять фото", focusedIcon: "camera-outline" },
-                { key: "history", title: "История", focusedIcon: "history" },
-              ],
-            }}
-            onTabPress={({ route }) => {
-              if (route.key === "crops") start();
-              else {
-                navigate(route.key as Screen);
-                if (route.key === "history") void loadHistory();
-              }
-            }}
-            style={{ backgroundColor: C.surface }}
-            activeColor={C.brand}
-            inactiveColor={C.muted}
-          />
+          <View style={s.tabBar}>
+            {[
+              {
+                key: "home" as const,
+                label: "Главная",
+                icon: "home-variant-outline" as const,
+                activeIcon: "home-variant" as const,
+              },
+              {
+                key: "scan" as const,
+                label: "Сканировать",
+                icon: "camera-plus-outline" as const,
+                activeIcon: "camera-plus" as const,
+              },
+              {
+                key: "history" as const,
+                label: "История",
+                icon: "history" as const,
+                activeIcon: "history" as const,
+              },
+            ].map((tab) => {
+              const selected =
+                (tab.key === "scan" && screen === "scan") ||
+                (tab.key === "home" && screen === "home") ||
+                (tab.key === "history" && screen === "history");
+              return (
+                <Pressable
+                  key={tab.key}
+                  onPress={() => {
+                    if (tab.key === "scan") start();
+                    else {
+                      navigate(tab.key);
+                      if (tab.key === "history") void loadHistory();
+                    }
+                  }}
+                  style={[s.tab, selected && s.tabActive]}
+                >
+                  <Icon
+                    name={selected ? tab.activeIcon : tab.icon}
+                    size={22}
+                    color={selected ? C.brand : C.muted}
+                  />
+                  <Text
+                    style={[s.tabText, selected && { color: C.brand }]}
+                  >
+                    {tab.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         )}
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -1165,116 +1374,270 @@ function AppContent() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <PaperProvider theme={theme}>
-        <AppContent />
-      </PaperProvider>
+      <AppContent />
     </SafeAreaProvider>
   );
 }
 
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.background },
-  top: {
-    minHeight: 56,
+  header: {
     paddingHorizontal: 16,
+    paddingVertical: 10,
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    borderBottomWidth: 2,
-    borderBottomColor: C.text,
+    justifyContent: "space-between",
   },
-  brandButton: { minHeight: 48, justifyContent: "center" },
-  brand: { fontSize: 19, fontWeight: "600", color: C.brand, fontFamily: serif },
-  topActions: { flexDirection: "row", alignItems: "center" },
-  topLink: { paddingHorizontal: 8, paddingVertical: 12, minHeight: 48, justifyContent: "center" },
-  topLinkText: { fontSize: 13, color: C.text },
+  brandButton: { flexDirection: "row", alignItems: "center", gap: 10 },
+  logo: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brand: {
+    fontFamily: fonts.heading,
+    fontSize: 19,
+    fontWeight: "700",
+    color: C.text,
+    letterSpacing: -0.3,
+  },
+  brandCaption: { fontSize: 10, color: C.muted, letterSpacing: 0.4 },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
+  iconButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: C.surface,
+    alignItems: "center",
+    justifyContent: "center",
+    ...shadows.card,
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: C.tint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { fontSize: 15, fontWeight: "800", color: C.brandDark },
   content: {
     padding: 16,
-    paddingTop: 14,
-    gap: 12,
+    paddingTop: 4,
+    paddingBottom: 24,
     width: "100%",
-    maxWidth: 640,
+    maxWidth: 720,
     alignSelf: "center",
-    paddingBottom: 32,
   },
-  body: { fontSize: 15, lineHeight: 22, color: C.text },
-  muted: { fontSize: 14, lineHeight: 20, color: C.muted },
-  pill: {
+  hero: {
+    borderRadius: 26,
+    padding: 22,
+    gap: 12,
+    overflow: "hidden",
+  },
+  heroOrbOne: {
+    position: "absolute",
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    right: -60,
+    top: -70,
+  },
+  heroOrbTwo: {
+    position: "absolute",
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: "rgba(217,245,194,0.10)",
+    right: 30,
+    bottom: -80,
+  },
+  heroPill: {
     alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(255,255,255,0.16)",
     borderRadius: 999,
-    backgroundColor: C.tint,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  pillText: { fontSize: 12, color: C.brandDark, fontWeight: "600" },
-  hero: { backgroundColor: C.brand, borderRadius: 12, padding: 20, gap: 10 },
+  heroPillText: { color: C.surface, fontSize: 11, fontWeight: "700" },
   heroTitle: {
-    fontFamily: serif,
-    fontSize: 27,
-    lineHeight: 32,
-    fontWeight: "600",
+    fontFamily: fonts.heading,
     color: C.surface,
+    fontSize: 32,
+    lineHeight: 36,
+    fontWeight: "700",
+    letterSpacing: -0.8,
   },
-  heroBody: { fontSize: 15, lineHeight: 22, color: C.surface, opacity: 0.9 },
-  sectionRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+  heroBody: {
+    color: "rgba(255,255,255,0.86)",
+    fontSize: 14,
+    lineHeight: 20,
+    maxWidth: 290,
+  },
+  heroButton: {
     marginTop: 6,
-  },
-  sectionTitle: { fontSize: 15, fontWeight: "700", color: C.text },
-  linkText: { fontSize: 14, color: C.brand, fontWeight: "600" },
-  row: {
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
     backgroundColor: C.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: C.border,
-    padding: 14,
-    gap: 4,
-  },
-  rowTop: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
-  rowTitle: { fontSize: 15, fontWeight: "700", color: C.text, flex: 1 },
-  rowDate: { fontSize: 12, color: C.muted },
-  rowStatus: { fontSize: 13, color: C.muted },
-  rowNote: { fontSize: 13, color: C.muted },
-  rowInline: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
-  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  input: {
-    backgroundColor: C.surface,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 12,
-    padding: 15,
-    fontSize: 15,
-    color: C.text,
-    minHeight: 52,
-  },
-  photo: {
-    width: "100%",
-    height: 300,
-    resizeMode: "contain",
-    backgroundColor: C.tint,
-    borderRadius: 12,
-  },
-  capture: {
-    borderWidth: 2,
-    borderColor: C.border,
-    borderStyle: "dashed",
     borderRadius: 16,
-    padding: 30,
-    minHeight: 230,
-    justifyContent: "center",
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+  },
+  heroButtonText: { color: C.brandDark, fontSize: 15, fontWeight: "800" },
+  statsRow: { flexDirection: "row", gap: 9 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  selectedCard: {
+    flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: C.surface,
+    paddingVertical: 14,
   },
-  captureTitle: {
-    fontFamily: serif,
-    fontSize: 27,
-    lineHeight: 32,
-    color: C.brandDark,
+  selectedIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: C.tint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  captureCard: { alignItems: "center", gap: 12, paddingVertical: 24 },
+  captureIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 22,
+    backgroundColor: C.tint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  captureTitle: { fontSize: 20, fontWeight: "800", color: C.text },
+  tipsRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  emptyCard: { flexDirection: "row", alignItems: "center", gap: 12 },
+  emptyIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: C.tint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cardTitle: { fontSize: 15, fontWeight: "800", color: C.text },
+  muted: { fontSize: 13, lineHeight: 19, color: C.muted },
+  step: { flexDirection: "row", alignItems: "center", gap: 12 },
+  stepNumber: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: C.tint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepNumberText: { color: C.brandDark, fontSize: 13, fontWeight: "800" },
+  modelCard: { flexDirection: "row", alignItems: "center", gap: 12 },
+  modelIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: C.tint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  inlineButton: { minHeight: 38, paddingHorizontal: 8 },
+  previewWrap: { position: "relative" },
+  previewImage: {
+    width: "100%",
+    height: 330,
+    resizeMode: "cover",
+    borderRadius: 24,
+    backgroundColor: C.surfaceAlt,
+  },
+  previewBadge: {
+    position: "absolute",
+    left: 12,
+    bottom: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(16,77,41,0.86)",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  previewBadgeText: { color: C.surface, fontSize: 12, fontWeight: "700" },
+  input: {
+    backgroundColor: C.surfaceAlt,
+    borderRadius: 14,
+    padding: 14,
+    fontSize: 15,
+    color: C.text,
+    minHeight: 50,
+  },
+  progressImage: {
+    width: "100%",
+    height: 220,
+    resizeMode: "contain",
+    backgroundColor: C.surfaceAlt,
+    borderRadius: 22,
+  },
+  progressIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 22,
+    backgroundColor: C.tint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  progressText: {
+    fontSize: 19,
+    fontWeight: "800",
+    color: C.text,
     textAlign: "center",
   },
-  captureHint: { fontSize: 14, color: C.muted, textAlign: "center" },
-  progressText: { fontSize: 18, fontWeight: "700", color: C.text, textAlign: "center" },
+  loginHero: { alignItems: "center", gap: 10, paddingVertical: 18 },
+  loginLogo: {
+    width: 68,
+    height: 68,
+    borderRadius: 24,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+    ...shadows.floating,
+  },
+  loginTitle: {
+    fontFamily: fonts.heading,
+    fontSize: 25,
+    lineHeight: 30,
+    fontWeight: "700",
+    color: C.text,
+    textAlign: "center",
+    letterSpacing: -0.4,
+  },
+  tabBar: {
+    flexDirection: "row",
+    gap: 6,
+    marginHorizontal: 16,
+    marginBottom: 6,
+    padding: 6,
+    backgroundColor: C.surface,
+    borderRadius: 22,
+    ...shadows.floating,
+  },
+  tab: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 3,
+    paddingVertical: 9,
+    borderRadius: 16,
+  },
+  tabActive: { backgroundColor: C.tint },
+  tabText: { fontSize: 10, fontWeight: "700", color: C.muted },
 });
+

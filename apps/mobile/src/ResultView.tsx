@@ -12,8 +12,8 @@ import {
   type Assessment,
   type Knowledge,
 } from "./knowledge";
-import { Button, Card, Label, Meter, Meta, Notice } from "./components";
-import { C, radius, serif } from "./theme";
+import { Button, Card, Icon, Label, Meter, Meta, Notice } from "./components";
+import { C, fonts, radius } from "./theme";
 
 const pct = (value: number | null | undefined) =>
   value == null ? "—" : `${Math.min(value * 100, 99.9).toFixed(1)}%`;
@@ -114,6 +114,23 @@ export function ResultView({
                     : s.statusBad,
               ]}
             >
+              <Icon
+                name={
+                  statusCopy.tone === "good"
+                    ? "check-decagram-outline"
+                    : statusCopy.tone === "warn"
+                      ? "help-circle-outline"
+                      : "alert-circle-outline"
+                }
+                size={16}
+                color={
+                  statusCopy.tone === "good"
+                    ? C.brandDark
+                    : statusCopy.tone === "warn"
+                      ? C.warningText
+                      : C.danger
+                }
+              />
               <Text
                 style={[
                   s.statusText,
@@ -160,17 +177,18 @@ export function ResultView({
           {top && status !== "unrecognized" && !mismatchNeedsCrop && (
             <Card style={s.scoreCard}>
               <View style={s.scoreTop}>
-                <Label>Уверенность модели</Label>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Label>Совпадение по признакам</Label>
+                  <Meta>
+                    Калиброванная вероятность класса, не диагноз.
+                  </Meta>
+                </View>
                 <Text style={s.score}>{pct(top.score)}</Text>
               </View>
               <Meter
                 value={top.score ?? 0}
                 tone={status === "confident" ? "good" : "warn"}
               />
-              <Meta>
-                Калиброванная вероятность одного класса; не вероятность
-                правильного диагноза.
-              </Meta>
             </Card>
           )}
 
@@ -218,7 +236,12 @@ export function ResultView({
 
           {status !== "unrecognized" && !mismatchNeedsCrop && knowledgeEntry && (
             <Card>
-              <Label>{knowledgeEntry.name}</Label>
+              <View style={s.adviceHead}>
+                <View style={s.adviceIcon}>
+                  <Icon name="sprout" size={20} color={C.brand} />
+                </View>
+                <Label>{knowledgeEntry.name}</Label>
+              </View>
               {knowledgeEntry.summary && (
                 <Text style={s.body}>{knowledgeEntry.summary}</Text>
               )}
@@ -232,9 +255,14 @@ export function ResultView({
                 <>
                   <Text style={s.subhead}>Что сделать дальше</Text>
                   {knowledgeEntry.actions.map((action) => (
-                    <Text key={action} style={s.action}>
-                      • {action}
-                    </Text>
+                    <View key={action} style={s.actionRow}>
+                      <Icon
+                        name="check-circle-outline"
+                        size={16}
+                        color={C.brand}
+                      />
+                      <Text style={s.action}>{action}</Text>
+                    </View>
                   ))}
                 </>
               ) : null}
@@ -284,6 +312,7 @@ export function ResultView({
                 <Button
                   variant="secondary"
                   label="Показать карту внимания"
+                  icon="image-filter-center-focus"
                   onPress={() => setShowCam(true)}
                 />
               )}
@@ -345,10 +374,24 @@ export function ResultView({
         </>
       )}
 
-      <Button label="Новое наблюдение" onPress={onNew} />
-      <Button variant="secondary" label="К истории" onPress={onHistory} />
+      <Button
+        label="Новое наблюдение"
+        icon="camera-plus-outline"
+        onPress={onNew}
+      />
+      <Button
+        variant="secondary"
+        label="К истории"
+        icon="history"
+        onPress={onHistory}
+      />
       {showDelete && (
-        <Button variant="danger" label="Удалить наблюдение" onPress={onDelete} />
+        <Button
+          variant="danger"
+          label="Удалить наблюдение"
+          icon="trash-can-outline"
+          onPress={onDelete}
+        />
       )}
     </View>
   );
@@ -359,43 +402,79 @@ function HeadingSaved({ text }: { text: string }) {
 }
 
 const s = StyleSheet.create({
-  wrap: { gap: 12 },
-  statusRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" },
-  statusPill: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 },
+  wrap: { gap: 14 },
+  statusRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    alignItems: "center",
+  },
+  statusPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
   statusGood: { backgroundColor: C.tint },
   statusWarn: { backgroundColor: C.warning },
   statusBad: { backgroundColor: C.dangerTint },
   statusText: { fontSize: 13, fontWeight: "700" },
   title: {
-    fontFamily: serif,
-    fontSize: 28,
-    lineHeight: 33,
-    fontWeight: "600",
+    fontFamily: fonts.heading,
+    fontSize: 30,
+    lineHeight: 35,
+    fontWeight: "700",
     color: C.text,
+    letterSpacing: -0.5,
   },
   cropLine: { fontSize: 14, color: C.muted },
   photo: {
     width: "100%",
-    height: 260,
+    height: 300,
     resizeMode: "contain",
-    backgroundColor: C.tint,
-    borderRadius: radius,
+    backgroundColor: C.surfaceAlt,
+    borderRadius: 24,
   },
-  scoreCard: { gap: 8 },
-  scoreTop: { flexDirection: "row", justifyContent: "space-between" },
-  score: { fontSize: 20, fontWeight: "700", color: C.text },
+  scoreCard: { gap: 10 },
+  scoreTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 12,
+  },
+  score: { fontSize: 30, fontWeight: "800", color: C.brand, letterSpacing: -1 },
   body: { fontSize: 15, lineHeight: 22, color: C.text },
-  subhead: { fontSize: 14, fontWeight: "700", color: C.brandDark, marginTop: 4 },
-  action: { fontSize: 14, lineHeight: 20, color: C.text },
-  other: { gap: 5 },
+  subhead: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: C.brandDark,
+    marginTop: 4,
+  },
+  adviceHead: { flexDirection: "row", alignItems: "center", gap: 9 },
+  adviceIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: C.tint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  actionRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  action: { flex: 1, fontSize: 14, lineHeight: 20, color: C.text },
+  other: { gap: 6 },
   otherTop: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
   meta: { fontSize: 13, color: C.muted },
-  cam: { width: "100%", height: 260, resizeMode: "contain", borderRadius: radius },
+  cam: {
+    width: "100%",
+    height: 280,
+    resizeMode: "contain",
+    borderRadius: 20,
+  },
   input: {
-    backgroundColor: C.background,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: radius,
+    backgroundColor: C.surfaceAlt,
+    borderRadius: 14,
     padding: 14,
     fontSize: 15,
     color: C.text,
@@ -403,3 +482,4 @@ const s = StyleSheet.create({
   },
   disclaimer: { fontSize: 12, lineHeight: 17, color: C.muted },
 });
+

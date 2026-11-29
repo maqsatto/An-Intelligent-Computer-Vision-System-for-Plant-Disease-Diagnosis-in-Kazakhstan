@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import type { ApiClient, Schemas } from "@agrovision/api-client";
-import { Card, Heading, Label, Meta, Notice, Tag } from "./components";
+import { Card, Heading, Icon, Label, Meta, Notice, Tag } from "./components";
 import { benchmarkFieldAccuracy } from "./knowledge";
 import { C } from "./theme";
 
@@ -78,6 +78,9 @@ export function ModelView({ api }: { api: ApiClient }) {
             const n = typeof row.n === "number" ? row.n : null;
             return (
               <View key={name} style={s.metricRow}>
+                <View style={s.metricIcon}>
+                  <Icon name="chart-line" size={17} color={C.brand} />
+                </View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.metricName}>{metricName(name)}</Text>
                   {n !== null && <Meta>{n} фото</Meta>}
@@ -144,9 +147,10 @@ export function ModelView({ api }: { api: ApiClient }) {
         <Card>
           <Label>Ограничения</Label>
           {(model.limitations ?? []).map((limitation) => (
-            <Text key={limitation} style={s.body}>
-              • {limitation}
-            </Text>
+            <View key={limitation} style={s.limitRow}>
+              <Icon name="alert-outline" size={17} color={C.warningText} />
+              <Text style={[s.body, { flex: 1 }]}>{limitation}</Text>
+            </View>
           ))}
         </Card>
       )}
@@ -171,7 +175,7 @@ function metricName(key: string) {
 }
 
 const s = StyleSheet.create({
-  wrap: { gap: 12 },
+  wrap: { gap: 14 },
   center: { paddingVertical: 40, alignItems: "center", gap: 12 },
   muted: { color: C.muted },
   body: { fontSize: 15, lineHeight: 22, color: C.text },
@@ -181,8 +185,17 @@ const s = StyleSheet.create({
     paddingVertical: 8,
     borderBottomWidth: 1,
     borderBottomColor: C.border,
-    gap: 12,
+    gap: 10,
   },
+  metricIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    backgroundColor: C.tint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  limitRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
   metricName: { fontSize: 14, color: C.text, fontWeight: "600" },
   metricValue: { fontSize: 18, fontWeight: "700", color: C.brand },
   tableHead: {
