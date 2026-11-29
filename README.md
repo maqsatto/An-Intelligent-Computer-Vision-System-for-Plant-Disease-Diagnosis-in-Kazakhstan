@@ -31,13 +31,38 @@ Measured (held-out, never trained on): 99.3 % on lab-like test photos, 78 % on r
 
 Training, model comparison (9 backbones) and honest limits (lab vs. field accuracy): [docs/development/KZ_MODEL_BENCHMARK.md](docs/development/KZ_MODEL_BENCHMARK.md) and the Russian demo guide [WEB_DEMO_RU.md](docs/development/WEB_DEMO_RU.md). Pipeline code: `ml/kz/`.
 
+## Native Android KZ mode
+
+The Android client can use the same eight-crop KZ ensemble as the web demo while
+keeping personal accounts, private photos and owner-scoped history. In a local
+development environment set:
+
+```dotenv
+AGRO_KZ_BUNDLE_DIR=webapp/models/active
+AGRO_KNOWLEDGE_PATH=webapp/knowledge.json
+```
+
+The catalog then exposes `auto`, wheat, sunflower, maize, potato, tomato,
+cucumber, apple and grape through the existing durable assessment worker. The
+result includes a research status, up to three calibrated candidates, crop
+mismatch and quality warnings, agronomic guidance, an attention map and the
+model version. It remains an unvalidated research hypothesis and is not a
+confirmed diagnosis. The KZ bundle is refused in production; model files stay
+outside Git.
+
+The native emulator build is in `artifacts/android/agrovision-demo-x86_64.apk`
+(debug-signed local demonstration). Local HTTP is enabled only by the ignored
+`EXPO_PUBLIC_ALLOW_CLEARTEXT=1` setting. Verification details are in the
+[mobile report](docs/development/MOBILE_REPORT.md); Russian launch instructions
+are in [MOBILE_KZ_RU.md](docs/development/MOBILE_KZ_RU.md).
+
 ## Show the MVP
 
 [Краткая инструкция для демонстрации на русском](docs/development/DEMO_RU.md).
 
 1. Start API, PostgreSQL and worker with the commands below.
 2. Use the local Android APK in `artifacts/android/` (build/verification status in [mobile report](docs/development/MOBILE_REPORT.md)), or `pnpm mobile` and a compatible development client.
-3. Sign in with an operator-issued development bearer, select a culture, choose/take one leaf photo, preview and send. Upload, queued/running and completed/failed are separate states.
+3. Sign in with a personal account or an operator-issued development bearer, choose `Авто` or one of the eight crops, take one leaf photo, preview and send. Upload, queued/running and completed/failed are separate states.
 4. Read the research candidates and limitations, open your history, optionally leave feedback. Feedback never rewrites the prediction or becomes ground truth.
 
 A phone must reach the computer's API origin on the same network. The local demo APK embeds its API address at build time; rebuilding is necessary when that address changes. Camera/device testing and emulator testing are recorded separately in the report. Unsent drafts are currently in memory; there is **no persistent offline queue or offline inference**.

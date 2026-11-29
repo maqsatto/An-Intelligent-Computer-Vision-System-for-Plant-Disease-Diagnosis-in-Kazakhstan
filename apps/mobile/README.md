@@ -10,7 +10,21 @@ pnpm mobile
 
 Set `EXPO_PUBLIC_API_URL` to the API **origin**, without `/v1`. On Android emulator use `http://10.0.2.2:8000`; on a real phone use the computer's reachable LAN IP. Phone and computer must share network access. The API and worker must be running separately.
 
-For local demo explicitly set `EXPO_PUBLIC_AUTH_MODE=development`, then paste a backend-generated signed operator token into the app's login screen. The app never treats an actor UUID as authentication and never persists that development token. The synthetic predictor is visibly marked and cannot produce a diagnostic claim.
+The app supports the KZ eight-crop catalog (`Авто`, wheat, sunflower, maize,
+potato, tomato, cucumber, apple, grape), ranked research candidates, quality
+warnings, agronomic guidance and an attention map. The server must be started
+with `AGRO_KZ_BUNDLE_DIR=webapp/models/active` and
+`AGRO_KNOWLEDGE_PATH=webapp/knowledge.json`; the bundle is not in Git. The
+result is a research hypothesis, not a confirmed diagnosis. Russian launch
+instructions: [docs/development/MOBILE_KZ_RU.md](../../docs/development/MOBILE_KZ_RU.md).
+
+For local HTTP on the emulator/LAN explicitly set `EXPO_PUBLIC_ALLOW_CLEARTEXT=1`
+(the example file does this). Keep it `0` for HTTPS/production builds. For local
+demo authentication either use a personal account/password or explicitly set
+`EXPO_PUBLIC_AUTH_MODE=development` and paste a backend-generated signed
+operator token. The app never treats an actor UUID as authentication and never
+persists a development token. The synthetic predictor is visibly marked and
+cannot produce a diagnostic claim.
 
 For deployed use set `EXPO_PUBLIC_AUTH_MODE=oidc`, issuer and client ID. Register the AuthSession redirect `agrovision://` URI with the OIDC provider; exact generated redirect can vary by native build, so check provider configuration. Use a development/native build for OIDC custom scheme redirects and HTTPS for the API. Only refresh tokens are persisted, in native SecureStore; access tokens remain in memory.
 

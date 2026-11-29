@@ -70,3 +70,45 @@ During native-source review, RN 0.83's `abort-controller@3` was found to lack `A
 Final current-source phone APK: `artifacts/android/agrovision-demo-arm64.apk` (27 MiB), SHA256 `4195ad54c0777035727ab1d161d61c847811da951a91a772f5d6d88e03a6c2a1`. Guarded warm build **succeeded in 44 seconds**, 340 tasks (21 executed, 319 up-to-date). Android APK v2 signature and embedded `lib/arm64-v8a/libreactnative.so` verified. This contains the current research-model copy and native-compatible cancellation fixes. Build log: `~/.cache/agrovision/android-build-arm64-final.log`.
 
 The ARM64 artifact is installable locally with `adb install -r artifacts/android/agrovision-demo-arm64.apk` on a matching ARM64 Android phone; a physical phone was not available for validation. A successful native x86_64 flow verifies the same JS source and backend integration. Emulator and build processes were stopped after verification.
+
+## KZ agrosector parity update (2026-11-29)
+
+The native client now supports the KZ eight-crop ensemble used by the web demo,
+while keeping the existing account, private-photo, history and durable worker
+flow. `AGRO_KZ_BUNDLE_DIR=webapp/models/active` selects mode `kz`; the catalog
+contains `auto`, wheat, sunflower, maize, potato, tomato, cucumber, apple and
+grape. The worker returns a research status, top-3 calibrated candidates, crop
+mismatch, quality flags, agronomic guidance, a stored attention map and the
+model version. Every KZ result carries `research_model_unvalidated` and is shown
+as a hypothesis, not a diagnosis. Production configuration refuses the research
+KZ bundle.
+
+Verified locally on 2026-11-29:
+
+- `uv sync --frozen` recreated the Python 3.12 environment; migrations applied to
+  an isolated PostgreSQL 17 cluster on port 55432.
+- `uv run pytest -q --ignore=tests/evaluation/test_evaluate_cases.py` — **114
+  passed**. The excluded module imports the Linux-only `resource` module; it does
+  not exercise the mobile or KZ path.
+- `pnpm typecheck` and `pnpm test:mobile` — **21 passed** after the KZ UI work.
+- Android export — **980 modules**, Hermes Android bundle **2.6 MB**.
+- Real API smoke test with `webapp/static/samples/tomato__late_blight.jpg`:
+  catalog `catalog-kz-v1` with nine entries; model `AgroVision KZ 1.0`; result
+  `confident`, tomato late blight **95.2 %**, quality passed, attention image
+  stored; history count 1; `/v1/model` and `/v1/knowledge` returned the shared
+  Russian copy.
+- Native release APK built and installed on the `Pixel_9_API_36` emulator:
+  auto crop → Android photo picker → upload → queued/running → 95.2 % research
+  result → attention map → agronomic advice → history reopening → model page.
+  No React Native or Android runtime errors were recorded.
+- Local artifact: `artifacts/android/agrovision-demo-x86_64.apk`, 69,826,332
+  bytes, SHA256
+  `76df217b142f2ba40e86a93edb963d8b0d738749ea09d2d4e7686c00f1765018`, v2
+  signature verified, native code for arm64-v8a/armeabi-v7a/x86/x86_64. It uses
+  the generated debug signing key and is suitable for local demonstration only.
+
+The release build was produced from a short-path copy of the client because this
+Windows workstation's long repository path exceeds CMake's object-path limit for
+`expo-modules-core`. Source, generated client and tests are the same; this is a
+local toolchain workaround, not an application change. A physical phone, a
+physical camera and a production HTTPS deployment remain unverified.
