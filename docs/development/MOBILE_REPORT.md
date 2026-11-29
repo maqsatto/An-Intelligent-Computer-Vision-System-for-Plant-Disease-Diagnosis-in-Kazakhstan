@@ -102,10 +102,15 @@ Verified locally on 2026-11-29:
   `confident`, tomato late blight **95.2 %**, quality passed, attention image
   stored; history count 1; `/v1/model` and `/v1/knowledge` returned the shared
   Russian copy.
-- Native release APK built and installed on the `Pixel_9_API_36` emulator:
-  auto crop → Android photo picker → upload → queued/running → 95.2 % research
-  result → attention map → agronomic advice → history reopening → model page.
-  No React Native or Android runtime errors were recorded.
+- Before the visual pass, the native release APK was installed on the
+  `Pixel_9_API_36` emulator and the full auto-crop flow was exercised: photo
+  picker → upload → queued/running → 95.2 % result → attention map → advice →
+  history reopening → model page. No React Native or Android runtime errors
+  were recorded.
+- The redesigned flow was exercised on the same emulator in Expo Go: home, scan,
+  preview, progress, result, history thumbnails and model page. The redesigned
+  release APK was installed and its home/model/network path was smoke-tested;
+  a full release-flow walkthrough after the visual pass was not repeated.
 - Local artifact: `artifacts/android/agrovision-demo-x86_64.apk`, 71,173,932
   bytes, SHA256
   `877e8c904686f69afbdd5950439c4f2fa8d428728a9efdb7fe25eab46de45c83`, v2
