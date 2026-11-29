@@ -51,7 +51,9 @@ class Observation(Base):
         UniqueConstraint("owner_id", "client_observation_id"),
         UniqueConstraint("id", "owner_id"),
         CheckConstraint("organ = 'leaf'"),
-        CheckConstraint("crop_id in ('wheat','potato','tomato','maize')"),
+        CheckConstraint(
+            "crop_id in ('auto','wheat','sunflower','maize','potato','tomato','cucumber','apple','grape')"
+        ),
     )
 
 

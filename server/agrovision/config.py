@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     storage_dir: Path = Path("storage/photos")
     bundle_dir: Path = Path("artifacts/active")
     research_bundle_dir: Path | None = None
+    kz_bundle_dir: Path | None = None
+    knowledge_path: Path = Path("webapp/knowledge.json")
     oidc_issuer: str = ""
     oidc_audience: str = "agrovision-mobile"
     oidc_jwks_url: str = ""
@@ -29,9 +31,9 @@ class Settings(BaseSettings):
     retry_base_seconds: float = 2
     download_ttl_seconds: int = Field(default=120, ge=1, le=600)
 
-    @field_validator("research_bundle_dir", mode="before")
+    @field_validator("research_bundle_dir", "kz_bundle_dir", mode="before")
     @classmethod
-    def empty_research_path(cls, value):
+    def empty_optional_path(cls, value):
         return None if value == "" else value
 
     @model_validator(mode="after")
@@ -39,9 +41,11 @@ class Settings(BaseSettings):
         if self.environment not in {"production", "development", "test"}:
             raise ValueError("environment must be production, development or test")
         if self.environment == "production" and (
-            self.dev_predictor or self.dev_token_secret or self.research_bundle_dir
+            self.dev_predictor or self.dev_token_secret or self.research_bundle_dir or self.kz_bundle_dir
         ):
-            raise ValueError("Production refuses development predictor and development credentials")
+            raise ValueError(
+                "Production refuses development predictor, development credentials and research KZ bundles"
+            )
         if len(self.download_secret) < 32:
             raise ValueError("download_secret must contain at least 32 random characters")
         if self.environment != "production" and len(self.dev_token_secret) < 32:

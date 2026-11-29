@@ -4,7 +4,18 @@ from threading import Lock
 
 from agrovision.errors import APIError
 
-CROPS = {"wheat": "Пшеница", "potato": "Картофель", "tomato": "Томат", "maize": "Кукуруза"}
+CROPS = {
+    "auto": "Авто",
+    "wheat": "Пшеница",
+    "sunflower": "Подсолнечник",
+    "maize": "Кукуруза",
+    "potato": "Картофель",
+    "tomato": "Томат",
+    "cucumber": "Огурец",
+    "apple": "Яблоня",
+    "grape": "Виноград",
+}
+KZ_CROPS = set(CROPS) - {"auto"}
 PILOT_CROPS = {"wheat", "potato", "tomato"}
 DEV_MODEL = {
     "version": "dev-synthetic-v1",
@@ -23,6 +34,20 @@ def active_bundle(settings):
         return _load_active_bundle(settings)
 
 
+def active_kz_bundle(settings):
+    """Load the research-only KZ ensemble bundle, if explicitly configured."""
+    path = getattr(settings, "kz_bundle_dir", None)
+    if not path or settings.environment == "production":
+        return None
+    from agrovision_runtime.kz import validate_kz_bundle
+
+    with _validation_lock:
+        try:
+            return validate_kz_bundle(Path(path))
+        except ValueError:
+            return None
+
+
 def _load_active_bundle(settings):
     # Validation is fail-closed. No filename/manifest may silently activate a research artifact.
     from agrovision_runtime import BundleValidationError, validate_bundle, validate_research_bundle
@@ -39,10 +64,13 @@ def _load_active_bundle(settings):
 
 
 def select_model(settings, crop_id, organ):
-    if crop_id not in PILOT_CROPS:
-        raise APIError(422, "unsupported_crop", "Для этой культуры анализ пока не поддерживается.")
     if organ != "leaf":
         raise APIError(422, "invalid_organ", "Поддерживается только фотография листа.")
+    kz = active_kz_bundle(settings)
+    if kz is not None and kz.supports(crop_id, organ):
+        return kz.snapshot(), str(kz.directory), "kz", kz.manifest
+    if crop_id not in PILOT_CROPS:
+        raise APIError(422, "unsupported_crop", "Для этой культуры анализ пока не поддерживается.")
     bundle, mode = active_bundle(settings)
     if bundle is not None and bundle.supports(crop_id, organ):
         return bundle.snapshot(), str(bundle.directory), mode, bundle.manifest
@@ -51,7 +79,35 @@ def select_model(settings, crop_id, organ):
     raise APIError(503, "model_unavailable", "Проверенная модель недоступна. Наблюдение сохранено.")
 
 
+def _kz_classes(kz, crop_id):
+    return [
+        {"class_id": label, "condition_id": label.split("__", 1)[1]}
+        for label in kz.manifest["classes"]
+        if crop_id == "auto" or label.startswith(crop_id + "__")
+    ]
+
+
 def get_catalog(settings):
+    kz = active_kz_bundle(settings)
+    if kz is not None:
+        entries = [
+            {
+                "id": crop,
+                "name_ru": name,
+                "support_status": "development",
+                "can_assess": True,
+                "supported_organs": ["leaf"],
+                "model_version": kz.manifest["version"],
+                "availability_reason": None,
+                "classes": _kz_classes(kz, crop),
+            }
+            for crop, name in CROPS.items()
+        ]
+        return {
+            "catalog_version": "catalog-kz-v1",
+            "runtime_mode": "development",
+            "crops": entries,
+        }
     bundle, mode = active_bundle(settings)
     synthetic = settings.dev_predictor and settings.environment != "production"
     entries = []
