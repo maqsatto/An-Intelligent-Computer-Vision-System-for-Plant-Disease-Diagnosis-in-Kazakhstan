@@ -49,6 +49,20 @@ def test_kz_catalog_exposes_eight_crops_and_auto(monkeypatch, settings):
     assert len(next(item for item in catalog["crops"] if item["id"] == "auto")["classes"]) == len(CLASSES)
 
 
+def test_partial_kz_bundle_marks_missing_crops_unavailable(monkeypatch, settings):
+    class PartialBundle(FakeBundle):
+        def supports(self, crop_id, organ="leaf"):
+            return organ == "leaf" and crop_id in {"auto", "wheat"}
+
+    monkeypatch.setattr(service, "active_kz_bundle", lambda _settings: PartialBundle())
+    catalog = service.get_catalog(settings)
+    crops = {item["id"]: item for item in catalog["crops"]}
+    assert crops["wheat"]["can_assess"] is True
+    assert crops["cucumber"]["can_assess"] is False
+    assert crops["cucumber"]["availability_reason"] == "unsupported_crop"
+    assert crops["cucumber"]["classes"] == []
+
+
 def test_select_model_uses_kz_mode(monkeypatch, settings):
     monkeypatch.setattr(service, "active_kz_bundle", lambda _settings: FakeBundle())
     snapshot, path, mode, manifest = service.select_model(settings, "auto", "leaf")

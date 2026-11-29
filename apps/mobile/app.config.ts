@@ -17,15 +17,7 @@ export default {
           microphonePermission: false,
         },
       ],
-      [
-        "./plugins/withDevelopmentNetwork",
-        {
-          enabled:
-            process.env.EXPO_PUBLIC_AUTH_MODE === "development" ||
-            process.env.EXPO_PUBLIC_ALLOW_CLEARTEXT === "1" ||
-            process.env.EXPO_PUBLIC_API_URL?.startsWith("http://") === true,
-        },
-      ],
+      ["./plugins/withDevelopmentNetwork", {}],
       "expo-secure-store",
       "expo-web-browser",
     ],

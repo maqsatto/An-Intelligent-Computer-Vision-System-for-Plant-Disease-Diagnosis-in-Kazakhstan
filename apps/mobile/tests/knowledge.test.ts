@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  benchmarkFieldAccuracy,
   candidateName,
   conditionKnowledge,
   conditionName,
+  defaultCrop,
   historyLabel,
   qualityLabel,
   resultStatus,
@@ -55,6 +57,14 @@ test("candidate labels carry crop and condition", () => {
   });
 });
 
+test("benchmark field column uses field_acc, not legacy wild data", () => {
+  assert.equal(
+    benchmarkFieldAccuracy({ field_acc: 0.767, wild_legacy: 0.669 }),
+    0.767,
+  );
+  assert.equal(benchmarkFieldAccuracy({ wild_legacy: 0.669 }), null);
+});
+
 test("quality flags are human readable", () => {
   assert.match(qualityLabel("blurry"), /резк/i);
   assert.match(qualityLabel("dark"), /темн/i);
@@ -83,6 +93,21 @@ test("unrecognized result never gets a disease title", () => {
     ),
     "Жёлтая (полосатая) ржавчина",
   );
+});
+
+test("default crop never starts on an unavailable auto entry", () => {
+  const legacy = [
+    { id: "auto", can_assess: false },
+    { id: "wheat", can_assess: true },
+    { id: "maize", can_assess: false },
+  ] as any;
+  assert.equal(defaultCrop(legacy)?.id, "wheat");
+  const kz = [
+    { id: "auto", can_assess: true },
+    { id: "wheat", can_assess: true },
+  ] as any;
+  assert.equal(defaultCrop(kz)?.id, "auto");
+  assert.equal(defaultCrop([]), null);
 });
 
 test("auto history uses the latest predicted crop", () => {

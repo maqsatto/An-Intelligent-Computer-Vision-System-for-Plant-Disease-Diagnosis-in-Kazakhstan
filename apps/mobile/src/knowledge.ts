@@ -9,6 +9,7 @@ export type AssessmentResult = Extract<
 >["result"];
 export type Observation = Schemas["ObservationRead"];
 export type Candidate = Schemas["Candidate"];
+export type Crop = Schemas["CatalogRead"]["crops"][number];
 
 type Tone = "good" | "warn" | "bad";
 
@@ -50,6 +51,15 @@ export function cropName(
   return knowledge?.crops[id] ?? fallback ?? id;
 }
 
+export function defaultCrop(crops: Crop[]): Crop | null {
+  return (
+    crops.find((crop) => crop.id === "auto" && crop.can_assess) ??
+    crops.find((crop) => crop.can_assess) ??
+    crops[0] ??
+    null
+  );
+}
+
 export function candidateName(
   knowledge: Knowledge | null,
   candidate: Candidate,
@@ -62,6 +72,10 @@ export function candidateName(
 
 export function qualityLabel(flag: string) {
   return QUALITY[flag] ?? `Замечание к снимку: ${flag}`;
+}
+
+export function benchmarkFieldAccuracy(row: Record<string, unknown>) {
+  return typeof row.field_acc === "number" ? row.field_acc : null;
 }
 
 export function statusLabel(status: string): { label: string; tone: Tone } {

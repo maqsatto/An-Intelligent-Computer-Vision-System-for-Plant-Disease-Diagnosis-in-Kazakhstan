@@ -40,6 +40,14 @@ def _sha(value: bytes) -> str:
 _DIGEST_CACHE: dict[tuple, str] = {}
 
 
+def _file_digest(path: Path) -> bytes:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.digest()
+
+
 def _artifact_digest(directory: Path, manifest_bytes: bytes, members: list[dict]) -> str:
     files = []
     for member in members:
@@ -50,7 +58,7 @@ def _artifact_digest(directory: Path, manifest_bytes: bytes, members: list[dict]
     if key not in _DIGEST_CACHE:
         digest = hashlib.sha256(manifest_bytes)
         for path, _, _ in files:
-            digest.update(hashlib.sha256(Path(path).read_bytes()).digest())
+            digest.update(_file_digest(Path(path)))
         _DIGEST_CACHE[key] = digest.hexdigest()
     return _DIGEST_CACHE[key]
 
@@ -122,6 +130,7 @@ def validate_kz_bundle(directory: Path) -> KzBundle:
             "classes must use crop__condition identifiers",
         )
         thresholds = manifest["thresholds"]
+        _require(isinstance(thresholds, dict), "thresholds must be an object")
         thresholds.setdefault("other_threshold", 0.5)
         other = thresholds["other_class"]
         _require(type(other) is int and 0 <= other < len(classes), "invalid other class")
@@ -131,6 +140,10 @@ def validate_kz_bundle(directory: Path) -> KzBundle:
         _require(thresholds["confident"] >= thresholds["uncertain"], "invalid threshold order")
         models = manifest["models"]
         _require(isinstance(models, list) and models, "missing models")
+        _require(
+            all(isinstance(member, dict) and isinstance(member.get("file"), str) for member in models),
+            "model members require a file",
+        )
         manifest_bytes = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
         for member in models:
             path = (directory / member["file"]).resolve()
@@ -140,15 +153,12 @@ def validate_kz_bundle(directory: Path) -> KzBundle:
             _require(member.get("temperature", 1.0) > 0, "invalid temperature")
             _require(type(member.get("weight", 1.0)) in (int, float), "invalid weight")
             _require(member.get("weight", 1.0) >= 0, "invalid weight")
+        digest = _artifact_digest(directory, manifest_bytes, models)
     except KeyError as exc:
         raise KzBundleError(f"invalid KZ bundle: missing {exc}") from exc
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, TypeError, json.JSONDecodeError) as exc:
         raise KzBundleError(f"invalid KZ bundle: {exc}") from exc
-    return KzBundle(
-        directory=directory,
-        manifest=manifest,
-        digest=_artifact_digest(directory, manifest_bytes, models),
-    )
+    return KzBundle(directory=directory, manifest=manifest, digest=digest)
 
 
 def load_image(data: bytes) -> tuple[np.ndarray, dict]:
@@ -272,14 +282,16 @@ class Classifier:
         top = [{"label": self.classes[i], "probability": float(probs[i])} for i in order]
         p1 = float(probs[order[0]])
         p2 = float(probs[order[1]]) if len(order) > 1 else 0.0
-        if p_other >= thresholds.get("other_threshold", 0.5) or evidence < thresholds["evidence_low"]:
+        if p_other >= thresholds.get("other_threshold", 0.5):
             status, reason = "unrecognized", "other_class"
+        elif evidence < thresholds["evidence_low"]:
+            status, reason = "unrecognized", "crop_mismatch" if mismatch else "weak_evidence"
         elif p1 >= thresholds["confident"] and (p1 - p2) >= thresholds["margin"] and evidence >= thresholds["evidence"]:
             status, reason = "confident", None
         elif p1 >= thresholds["uncertain"]:
             status, reason = "uncertain", "low_confidence"
         else:
-            status, reason = "unrecognized", "weak_evidence"
+            status, reason = "unrecognized", "crop_mismatch" if mismatch else "weak_evidence"
         return {
             "status": status,
             "reason": reason,
@@ -368,24 +380,35 @@ def to_assessment(result: dict, crop_id: str, attention_image: str | None = None
             next_action="view_guidance",
         )
     elif status == "uncertain" and candidates:
+        codes = ["low_confidence"]
+        if mismatch:
+            codes.append("crop_mismatch")
         assessment.update(
             outcome="inconclusive",
-            reason_codes=["low_confidence", "research_model_unvalidated"],
+            reason_codes=[*codes, "research_model_unvalidated"],
             candidates=candidates,
-            next_action="consult_expert",
+            next_action="select_supported_crop" if mismatch else "consult_expert",
         )
     elif status == "unrecognized":
         other = result.get("reason") == "other_class" or (
             result.get("reason") is None and result.get("other_probability", 0.0) >= 0.5
         )
-        assessment.update(
-            outcome="unsupported_input" if other else "retake_photo",
-            reason_codes=[
-                "other_plant_or_not_leaf" if other else "insufficient_evidence",
-                "research_model_unvalidated",
-            ],
-            next_action="retake_photo",
-        )
+        if result.get("reason") == "crop_mismatch" and candidates:
+            assessment.update(
+                outcome="inconclusive",
+                reason_codes=["crop_mismatch", "research_model_unvalidated"],
+                candidates=candidates,
+                next_action="select_supported_crop",
+            )
+        else:
+            assessment.update(
+                outcome="unsupported_input" if other else "retake_photo",
+                reason_codes=[
+                    "other_plant_or_not_leaf" if other else "insufficient_evidence",
+                    "research_model_unvalidated",
+                ],
+                next_action="retake_photo",
+            )
     else:
         assessment.update(
             outcome="inconclusive",

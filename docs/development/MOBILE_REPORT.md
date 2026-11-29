@@ -81,16 +81,19 @@ grape. The worker returns a research status, top-3 calibrated candidates, crop
 mismatch, quality flags, agronomic guidance, a stored attention map and the
 model version. Every KZ result carries `research_model_unvalidated` and is shown
 as a hypothesis, not a diagnosis. Production configuration refuses the research
-KZ bundle.
+KZ bundle. The native UI no longer shows research-model/prototype banners; it
+keeps the shorter "result is not a diagnosis" caveat. A selected-crop mismatch
+returns an inconclusive result with no prediction, the selected-crop hypotheses
+and a "check the crop" action instead of asking for another photo.
 
 Verified locally on 2026-11-29:
 
 - `uv sync --frozen` recreated the Python 3.12 environment; migrations applied to
   an isolated PostgreSQL 17 cluster on port 55432.
-- `uv run pytest -q --ignore=tests/evaluation/test_evaluate_cases.py` — **117
+- `uv run pytest -q --ignore=tests/evaluation/test_evaluate_cases.py` — **122
   passed**. The excluded module imports the Linux-only `resource` module; it does
   not exercise the mobile or KZ path.
-- `pnpm typecheck` and `pnpm test:mobile` — **21 passed** after the KZ UI work.
+- `pnpm typecheck` and `pnpm test:mobile` — **24 passed** after the KZ UI work.
 - Android export — **833 modules**, Hermes Android bundle **2.6 MB**.
 - Real API smoke test with `webapp/static/samples/tomato__late_blight.jpg`:
   catalog `catalog-kz-v1` with nine entries; model `AgroVision KZ 1.0`; result
@@ -101,9 +104,9 @@ Verified locally on 2026-11-29:
   auto crop → Android photo picker → upload → queued/running → 95.2 % research
   result → attention map → agronomic advice → history reopening → model page.
   No React Native or Android runtime errors were recorded.
-- Local artifact: `artifacts/android/agrovision-demo-x86_64.apk`, 69,826,344
+- Local artifact: `artifacts/android/agrovision-demo-x86_64.apk`, 69,827,208
   bytes, SHA256
-  `ecc583dbdc17010fa487661aeff66c5b36090ed9f9905ba3d5a049fd9ab6d5ef`, v2
+  `239b29cf98e4b03f50209819b6ff360c020fc2b849812f7805530943315da705`, v2
   signature verified, native code for arm64-v8a/armeabi-v7a/x86/x86_64. It uses
   the generated debug signing key and is suitable for local demonstration only.
   The bundle embeds `http://10.0.2.2:8010`; the local API must run on port 8010

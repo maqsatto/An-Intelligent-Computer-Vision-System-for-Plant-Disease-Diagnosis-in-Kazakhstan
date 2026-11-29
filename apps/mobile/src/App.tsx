@@ -37,7 +37,7 @@ import {
   signInOidc,
 } from "./auth";
 import { pollAssessment, runSubmission, type Draft } from "./flow";
-import { cropName, historyLabel, type Knowledge } from "./knowledge";
+import { cropName, defaultCrop, historyLabel, type Knowledge } from "./knowledge";
 import { Button, Card, Chip, Heading, Label, Meta, Notice } from "./components";
 import { ResultView } from "./ResultView";
 import { ModelView } from "./ModelView";
@@ -72,7 +72,7 @@ function cropSupport(crop: Crop) {
   if (crop.support_status === "development")
     return crop.model_version?.startsWith("dev-synthetic")
       ? "Демонстрационная обработка"
-      : "Исследовательская оценка листа";
+      : "Анализ листа";
   return "Проверка листьев";
 }
 
@@ -334,11 +334,7 @@ function AppContent() {
     setObservation(null);
     setFeedback("");
     setFeedbackSent(false);
-    setCrop(
-      catalog?.crops.find((c) => c.id === "auto") ??
-        catalog?.crops.find((c) => c.can_assess) ??
-        null,
-    );
+    setCrop(defaultCrop(catalog?.crops ?? []));
     navigate("crops");
   };
 
@@ -407,7 +403,11 @@ function AppContent() {
   };
 
   const watch = async (id: string, controller: AbortController) => {
-    const a = await pollAssessment(api, id, controller.signal, setAssessment);
+    const epoch = sessionEpoch.current;
+    const a = await pollAssessment(api, id, controller.signal, (snapshot) => {
+      if (epoch === sessionEpoch.current) setAssessment(snapshot);
+    });
+    if (epoch !== sessionEpoch.current) return;
     setAssessment(a);
     setScreen("result");
     void loadHistory();
@@ -415,6 +415,7 @@ function AppContent() {
 
   const submit = async () => {
     if (!draft || !crop || submitLock.current) return;
+    const epoch = sessionEpoch.current;
     submitLock.current = true;
     stop();
     const controller = new AbortController();
@@ -430,13 +431,17 @@ function AppContent() {
         controller.signal,
         setStage,
       );
+      if (epoch !== sessionEpoch.current) return;
       if (r.assessment) {
         setAssessment(r.assessment);
         await watch(r.assessment.id, controller);
       } else {
-        setObservation(
-          await api.observation(r.observationId, controller.signal),
+        const saved = await api.observation(
+          r.observationId,
+          controller.signal,
         );
+        if (epoch !== sessionEpoch.current) return;
+        setObservation(saved);
         setAssessment(null);
         setScreen("result");
         void loadHistory();
@@ -467,6 +472,7 @@ function AppContent() {
 
   const retryFailed = async () => {
     if (!assessment || submitLock.current) return;
+    const epoch = sessionEpoch.current;
     submitLock.current = true;
     const old = assessment;
     if (newAttempt.current?.source !== old.id)
@@ -487,6 +493,7 @@ function AppContent() {
         newAttempt.current!.key,
         c.signal,
       );
+      if (epoch !== sessionEpoch.current) return;
       newAttempt.current = null;
       setAssessment(next);
       await watch(next.id, c);
@@ -499,6 +506,7 @@ function AppContent() {
   };
 
   const openObservation = async (o: Schemas["ObservationRead"]) => {
+    const epoch = sessionEpoch.current;
     newAttempt.current = null;
     navigate("result");
     const c = new AbortController();
@@ -515,7 +523,8 @@ function AppContent() {
       const p = o.photos.find((photo) => photo.status === "ready");
       if (p) {
         const u = await api.contentUrl(p.id, c.signal);
-        if (!c.signal.aborted) setImage(api.privateImage(u.url));
+        if (epoch === sessionEpoch.current && !c.signal.aborted)
+          setImage(api.privateImage(u.url));
       }
     } catch (e) {
       handleError(e);
@@ -526,6 +535,7 @@ function AppContent() {
 
   const sendFeedback = (helpful: boolean | null, suspected: boolean) => {
     if (!assessment) return;
+    const epoch = sessionEpoch.current;
     setBusy(true);
     void api
       .feedback(assessment.id, {
@@ -533,7 +543,9 @@ function AppContent() {
         suspected_error: suspected,
         note: feedback || null,
       })
-      .then(() => setFeedbackSent(true))
+      .then(() => {
+        if (epoch === sessionEpoch.current) setFeedbackSent(true);
+      })
       .catch(handleError)
       .finally(() => setBusy(false));
   };
@@ -541,10 +553,12 @@ function AppContent() {
   const removeObservation = () => {
     const id = observation?.id ?? assessment?.observation_id;
     if (!id) return;
+    const epoch = sessionEpoch.current;
     setBusy(true);
     void api
       .deleteObservation(id)
       .then(() => {
+        if (epoch !== sessionEpoch.current) return;
         setImage(null);
         setObservation(null);
         setAssessment(null);
@@ -662,17 +676,11 @@ function AppContent() {
             ) : undefined
           }
         >
-          {catalog?.runtime_mode === "development" && (
+          {catalog?.runtime_mode === "development" && !researchModel && (
             <Notice
               tone="warn"
-              title={
-                researchModel ? "Исследовательская модель" : "Демонстрационный режим"
-              }
-              body={
-                researchModel
-                  ? "Реальная модель показывает исследовательские гипотезы. Диагностические пороги и полевая работа ещё не проверены."
-                  : "Обработчик проверяет работу приложения. Диагноз и оценка вероятности не выполняются."
-              }
+              title="Демонстрационный режим"
+              body="Обработчик проверяет работу приложения. Диагноз и оценка вероятности не выполняются."
             />
           )}
           {error !== "" && (
@@ -871,7 +879,7 @@ function AppContent() {
                     key={c.id}
                     label={c.name_ru}
                     selected={crop?.id === c.id}
-                    disabled={!c.can_assess}
+                    disabled={c.id === "auto" && !c.can_assess}
                     onPress={() => setCrop(c)}
                   />
                 ))}

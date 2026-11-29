@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import type { ApiClient, Schemas } from "@agrovision/api-client";
 import { Card, Heading, Label, Meta, Notice, Tag } from "./components";
+import { benchmarkFieldAccuracy } from "./knowledge";
 import { C } from "./theme";
 
 const pct = (value: number) => `${(value * 100).toFixed(1)}%`;
@@ -59,11 +60,6 @@ export function ModelView({ api }: { api: ApiClient }) {
         title={model.name}
         body={`${model.architecture} · версия ${model.version}`}
       />
-      <Notice
-        tone="warn"
-        title="Исследовательский прототип"
-        body="Метрики измерены на открытых наборах. Фотографий из Казахстана в обучении не было; результат не является подтверждённым диагнозом."
-      />
       {model.trained_on && (
         <Card>
           <Label>На чём обучалась</Label>
@@ -104,28 +100,28 @@ export function ModelView({ api }: { api: ApiClient }) {
           <View style={s.tableHead}>
             <Text style={[s.th, { flex: 2 }]}>Модель</Text>
             <Text style={s.th}>Test F1</Text>
-            <Text style={s.th}>Поле</Text>
+            <Text style={s.th}>Поле PlantDoc</Text>
           </View>
           {benchmark.map((raw, index) => {
             const row = raw as Record<string, unknown>;
             const name = String(row.model ?? row.run ?? "").split(".")[0];
             const testF1 =
               typeof row.test_f1 === "number" ? row.test_f1 : null;
-            const wild =
-              typeof row.wild_legacy === "number" ? row.wild_legacy : null;
+            const field = benchmarkFieldAccuracy(row);
             return (
               <View key={`${name}-${index}`} style={s.tableRow}>
                 <Text numberOfLines={1} style={[s.td, { flex: 2 }]}>
                   {name}
                 </Text>
                 <Text style={s.td}>{testF1?.toFixed(3) ?? "—"}</Text>
-                <Text style={s.td}>{wild === null ? "—" : pct(wild)}</Text>
+                <Text style={s.td}>{field === null ? "—" : pct(field)}</Text>
               </View>
             );
           })}
           <Meta>
-            Test F1 — лабораторная выборка; «Поле» — независимые полевые фото.
-            Высокая лабораторная метрика не переносится автоматически на поле.
+            Test F1 — лабораторная выборка; «Поле PlantDoc» — независимые полевые
+            фото. Высокая лабораторная метрика не переносится автоматически на
+            поле.
           </Meta>
         </Card>
       )}

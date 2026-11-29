@@ -54,7 +54,12 @@ export function ResultView({
 
   const result = assessment?.status === "completed" ? assessment.result : null;
   const status = resultStatus(result);
-  const statusCopy = statusLabel(status);
+  const mismatchNeedsCrop = Boolean(
+    result?.crop_mismatch && status !== "confident",
+  );
+  const statusCopy = mismatchNeedsCrop
+    ? { label: "Нужно уточнить культуру", tone: "warn" as const }
+    : statusLabel(status);
   const top = result?.prediction ?? result?.candidates?.[0] ?? null;
   const knowledgeEntry = top
     ? conditionKnowledge(knowledge, top.condition_id)
@@ -63,6 +68,9 @@ export function ResultView({
     result?.candidates
       .filter((candidate) => candidate.class_id !== top?.class_id)
       .slice(0, 2) ?? [];
+  const shownCandidates = mismatchNeedsCrop
+    ? (result?.candidates ?? [])
+    : others;
 
   return (
     <View style={s.wrap}>
@@ -119,22 +127,26 @@ export function ResultView({
                 {statusCopy.label}
               </Text>
             </View>
-            {result.reason_codes.includes("research_model_unvalidated") && (
-              <View style={s.researchPill}>
-                <Text style={s.researchText}>исследование · не диагноз</Text>
-              </View>
-            )}
           </View>
 
           <Text accessibilityRole="header" style={s.title}>
-            {resultTitle(result, knowledge)}
+            {mismatchNeedsCrop
+              ? "Похоже, выбрана другая культура"
+              : resultTitle(result, knowledge)}
           </Text>
-          {top && (
+          {mismatchNeedsCrop && result.crop_mismatch ? (
             <Text style={s.cropLine}>
-              {status === "unrecognized"
-                ? `Культура: ${cropName(knowledge, top.crop_id)}`
-                : `${knowledgeEntry?.healthy ? "Здоровый вид" : "Гипотеза по листу"} · ${cropName(knowledge, top.crop_id)}`}
+              На фото, вероятно,{" "}
+              {cropName(knowledge, result.crop_mismatch.crop_id)}
             </Text>
+          ) : (
+            top && (
+              <Text style={s.cropLine}>
+                {status === "unrecognized"
+                  ? `Культура: ${cropName(knowledge, top.crop_id)}`
+                  : `${knowledgeEntry?.healthy ? "Здоровый вид" : "Гипотеза по листу"} · ${cropName(knowledge, top.crop_id)}`}
+              </Text>
+            )
           )}
 
           {image && (
@@ -145,7 +157,7 @@ export function ResultView({
             />
           )}
 
-          {top && status !== "unrecognized" && (
+          {top && status !== "unrecognized" && !mismatchNeedsCrop && (
             <Card style={s.scoreCard}>
               <View style={s.scoreTop}>
                 <Label>Уверенность модели</Label>
@@ -177,15 +189,34 @@ export function ResultView({
             <Notice key={flag} tone="warn" body={qualityLabel(flag)} />
           ))}
 
-          {status === "unrecognized" && (
-            <Notice
-              tone="warn"
-              title="Нужен другой снимок"
-              body="Снимите один лист крупным планом при мягком дневном свете. Убедитесь, что в кадре именно лист растения, а не фон или другой объект."
-            />
-          )}
+          {status === "unrecognized" &&
+            !mismatchNeedsCrop &&
+            (result.next_action === "select_supported_crop" ||
+            result.reason_codes.includes("unsupported_crop_or_organ") ? (
+              <Notice
+                tone="warn"
+                title="Выберите другую культуру"
+                body="Для выбранной культуры анализ не выполнялся. Вернитесь к выбору культуры и попробуйте снова."
+              />
+            ) : (
+              <Notice
+                tone="warn"
+                title="Нужен другой снимок"
+                body="Снимите один лист крупным планом при мягком дневном свете. Убедитесь, что в кадре именно лист растения, а не фон или другой объект."
+              />
+            ))}
 
-          {status !== "unrecognized" && knowledgeEntry && (
+          {status === "uncertain" &&
+            !mismatchNeedsCrop &&
+            result.next_action === "consult_expert" && (
+              <Notice
+                tone="warn"
+                title="Стоит обсудить с агрономом"
+                body="Модель не дала достаточно устойчивого совпадения. Сохраните наблюдение и покажите снимок специалисту."
+              />
+            )}
+
+          {status !== "unrecognized" && !mismatchNeedsCrop && knowledgeEntry && (
             <Card>
               <Label>{knowledgeEntry.name}</Label>
               {knowledgeEntry.summary && (
@@ -210,10 +241,14 @@ export function ResultView({
             </Card>
           )}
 
-          {others.length > 0 && (
+          {shownCandidates.length > 0 && (
             <Card>
-              <Label>Другие гипотезы</Label>
-              {others.map((candidate) => {
+              <Label>
+                {mismatchNeedsCrop
+                  ? "Гипотезы для выбранной культуры"
+                  : "Другие гипотезы"}
+              </Label>
+              {shownCandidates.map((candidate) => {
                 const named = candidateName(knowledge, candidate);
                 return (
                   <View key={candidate.class_id} style={s.other}>
@@ -295,9 +330,8 @@ export function ResultView({
             {assessment?.model.decision_policy_version}
           </Meta>
           <Text style={s.disclaimer}>
-            AgroVision — исследовательский прототип. Результат носит
-            ориентировочный характер и не заменяет осмотр агронома или
-            лабораторный анализ.
+            Результат носит ориентировочный характер и не заменяет осмотр
+            агронома или лабораторный анализ.
           </Text>
         </>
       ) : (
@@ -332,14 +366,6 @@ const s = StyleSheet.create({
   statusWarn: { backgroundColor: C.warning },
   statusBad: { backgroundColor: C.dangerTint },
   statusText: { fontSize: 13, fontWeight: "700" },
-  researchPill: {
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: C.border,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  researchText: { fontSize: 11, color: C.muted, fontWeight: "600" },
   title: {
     fontFamily: serif,
     fontSize: 28,

@@ -47,7 +47,7 @@ def active_kz_bundle(settings):
     with _validation_lock:
         try:
             return validate_kz_bundle(Path(settings.kz_bundle_dir))
-        except ValueError:
+        except (ValueError, TypeError, AttributeError, OSError):
             return None
 
 
@@ -95,19 +95,21 @@ def _kz_classes(kz, crop_id):
 def get_catalog(settings):
     kz = active_kz_bundle(settings)
     if kz is not None:
-        entries = [
-            {
-                "id": crop,
-                "name_ru": name,
-                "support_status": "development",
-                "can_assess": True,
-                "supported_organs": ["leaf"],
-                "model_version": kz.manifest["version"],
-                "availability_reason": None,
-                "classes": _kz_classes(kz, crop),
-            }
-            for crop, name in CROPS.items()
-        ]
+        entries = []
+        for crop, name in CROPS.items():
+            supported = kz.supports(crop, "leaf")
+            entries.append(
+                {
+                    "id": crop,
+                    "name_ru": name,
+                    "support_status": "development" if supported else "unavailable",
+                    "can_assess": supported,
+                    "supported_organs": ["leaf"] if supported else [],
+                    "model_version": kz.manifest["version"] if supported else None,
+                    "availability_reason": None if supported else "unsupported_crop",
+                    "classes": _kz_classes(kz, crop) if supported else [],
+                }
+            )
         return {
             "catalog_version": "catalog-kz-v1",
             "runtime_mode": "development",
