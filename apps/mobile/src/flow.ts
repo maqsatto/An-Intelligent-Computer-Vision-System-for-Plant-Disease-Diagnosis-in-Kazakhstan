@@ -106,7 +106,7 @@ export function outcomeCopy(outcome: string, reasonCodes: string[] = []) {
     };
   if (reasonCodes.includes("research_model_unvalidated"))
     return {
-      title: "Исследовательский результат",
+      title: "Результат анализа",
       body: "Модель рассчитала предварительные гипотезы. Правила диагностического вывода и работа в полевых условиях ещё не проверены; эти гипотезы не подтверждают болезнь. Обсудите снимок с агрономом.",
     };
   switch (outcome) {
@@ -154,7 +154,7 @@ export function conditionLabel(id: string) {
 }
 export const reasons: Record<string, string> = {
   research_model_unvalidated:
-    "Исследовательская модель: диагностический вывод пока не разрешён",
+    "Модель: диагностический вывод пока не разрешён",
   unsupported_crop_or_organ:
     "Культура или орган растения не поддерживается этой моделью",
   crop_mismatch_or_insufficient_evidence:

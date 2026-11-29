@@ -157,7 +157,7 @@ test("background cancellation interrupts pending native-compatible delay", async
 });
 test("real research abstention explains model validation instead of claiming no inference happened", () => {
   const copy = outcomeCopy("inconclusive", ["research_model_unvalidated"]);
-  assert.equal(copy.title, "Исследовательский результат");
+  assert.equal(copy.title, "Результат анализа");
   assert.match(copy.body, /рассчитала/);
   assert.match(copy.body, /не подтверждают болезнь/);
 });
