@@ -94,7 +94,9 @@ Verified locally on 2026-11-29:
   passed**. The excluded module imports the Linux-only `resource` module; it does
   not exercise the mobile or KZ path.
 - `pnpm typecheck` and `pnpm test:mobile` — **24 passed** after the KZ UI work.
-- Android export — **833 modules**, Hermes Android bundle **2.6 MB**.
+- Android export — **712 modules**, Hermes Android bundle **2.6 MB**.
+- Native UI pass: home hero, one-screen crop + camera/gallery flow, icon system,
+  thumbnail history, modern result/model cards and a custom three-tab bar.
 - Real API smoke test with `webapp/static/samples/tomato__late_blight.jpg`:
   catalog `catalog-kz-v1` with nine entries; model `AgroVision KZ 1.0`; result
   `confident`, tomato late blight **95.2 %**, quality passed, attention image
@@ -104,9 +106,9 @@ Verified locally on 2026-11-29:
   auto crop → Android photo picker → upload → queued/running → 95.2 % research
   result → attention map → agronomic advice → history reopening → model page.
   No React Native or Android runtime errors were recorded.
-- Local artifact: `artifacts/android/agrovision-demo-x86_64.apk`, 69,827,208
+- Local artifact: `artifacts/android/agrovision-demo-x86_64.apk`, 71,173,932
   bytes, SHA256
-  `239b29cf98e4b03f50209819b6ff360c020fc2b849812f7805530943315da705`, v2
+  `877e8c904686f69afbdd5950439c4f2fa8d428728a9efdb7fe25eab46de45c83`, v2
   signature verified, native code for arm64-v8a/armeabi-v7a/x86/x86_64. It uses
   the generated debug signing key and is suitable for local demonstration only.
   The bundle embeds `http://10.0.2.2:8010`; the local API must run on port 8010
