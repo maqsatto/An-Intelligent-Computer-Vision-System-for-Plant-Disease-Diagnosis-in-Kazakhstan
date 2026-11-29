@@ -11,22 +11,22 @@
   },
   "dependencies": {
     "@agrovision/api-client": "workspace:*",
-    "expo": "55.0.31",
-    "react": "19.2.0",
-    "react-native": "0.83.10",
-    "expo-image-picker": "~55.0.24",
+    "expo": "55.0.32",
+    "expo-auth-session": "~55.0.19",
+    "expo-crypto": "~55.0.19",
     "expo-image-manipulator": "~55.0.21",
-    "expo-auth-session": "~55.0.18",
+    "expo-image-picker": "~55.0.24",
     "expo-secure-store": "~55.0.18",
     "expo-web-browser": "~55.0.20",
-    "expo-crypto": "~55.0.19",
+    "react": "19.2.0",
+    "react-native": "0.83.10",
+    "react-native-paper": "^5.15.0",
     "react-native-safe-area-context": "~5.6.2",
-    "react-native-svg": "15.15.3",
-    "react-native-paper": "^5.15.0"
+    "react-native-svg": "15.15.3"
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
-    "typescript": "~5.9.2",
-    "tsx": "^4.21.0"
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.2"
   }
 }
