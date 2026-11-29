@@ -106,6 +106,8 @@ Verified locally on 2026-11-29:
   `76df217b142f2ba40e86a93edb963d8b0d738749ea09d2d4e7686c00f1765018`, v2
   signature verified, native code for arm64-v8a/armeabi-v7a/x86/x86_64. It uses
   the generated debug signing key and is suitable for local demonstration only.
+  The bundle embeds `http://10.0.2.2:8010`; the local API must run on port 8010
+  or the client must be rebuilt for another origin.
 
 The release build was produced from a short-path copy of the client because this
 Windows workstation's long repository path exceeds CMake's object-path limit for

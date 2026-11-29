@@ -51,10 +51,11 @@ confirmed diagnosis. The KZ bundle is refused in production; model files stay
 outside Git.
 
 The native emulator build is in `artifacts/android/agrovision-demo-x86_64.apk`
-(debug-signed local demonstration). Local HTTP is enabled only by the ignored
-`EXPO_PUBLIC_ALLOW_CLEARTEXT=1` setting. Verification details are in the
-[mobile report](docs/development/MOBILE_REPORT.md); Russian launch instructions
-are in [MOBILE_KZ_RU.md](docs/development/MOBILE_KZ_RU.md).
+(debug-signed local demonstration). It embeds `http://10.0.2.2:8010`, so start
+the local API on port `8010` or rebuild for another origin. Local HTTP is enabled
+only by the ignored `EXPO_PUBLIC_ALLOW_CLEARTEXT=1` setting. Verification details
+are in the [mobile report](docs/development/MOBILE_REPORT.md); Russian launch
+instructions are in [MOBILE_KZ_RU.md](docs/development/MOBILE_KZ_RU.md).
 
 ## Show the MVP
 
