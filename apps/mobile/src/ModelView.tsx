@@ -166,7 +166,8 @@ export function ModelView({ api }: { api: ApiClient }) {
 function metricName(key: string) {
   return (
     {
-      test: "Лабораторная выборка",
+      val: "Валидационная выборка",
+      test: "Лабораторная тестовая выборка",
       field_test: "Полевые фото (PlantDoc)",
       wild_test: "Независимые фото из интернета",
     }[key] ?? key
