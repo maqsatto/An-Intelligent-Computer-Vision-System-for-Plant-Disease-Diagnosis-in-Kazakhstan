@@ -55,6 +55,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/knowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Knowledge */
+        get: operations["knowledge_v1_knowledge_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Model */
+        get: operations["model_v1_model_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/register": {
         parameters: {
             query?: never;
@@ -402,6 +436,11 @@ export interface components {
              * @enum {string}
              */
             next_action: "view_guidance" | "retake_photo" | "select_supported_crop" | "consult_expert";
+            /** Model Status */
+            model_status?: ("confident" | "uncertain" | "unrecognized") | null;
+            crop_mismatch?: components["schemas"]["CropMismatch"] | null;
+            /** Attention Image */
+            attention_image?: string | null;
         };
         /** Body_upload_v1_observations__observation_id__photos_post */
         Body_upload_v1_observations__observation_id__photos_post: {
@@ -461,6 +500,22 @@ export interface components {
             /** Condition Id */
             condition_id: string;
         };
+        /** ConditionKnowledge */
+        ConditionKnowledge: {
+            /** Name */
+            name: string;
+            /**
+             * Healthy
+             * @default false
+             */
+            healthy: boolean;
+            /** Summary */
+            summary?: string | null;
+            /** Symptoms */
+            symptoms?: string | null;
+            /** Actions */
+            actions?: string[];
+        };
         /** ContentURL */
         ContentURL: {
             /** Url */
@@ -470,6 +525,13 @@ export interface components {
              * Format: date-time
              */
             expires_at: string;
+        };
+        /** CropMismatch */
+        CropMismatch: {
+            /** Crop Id */
+            crop_id: string;
+            /** Probability */
+            probability: number;
         };
         /** CropRead */
         CropRead: {
@@ -559,6 +621,17 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** KnowledgeRead */
+        KnowledgeRead: {
+            /** Crops */
+            crops: {
+                [key: string]: string;
+            };
+            /** Conditions */
+            conditions: {
+                [key: string]: components["schemas"]["ConditionKnowledge"];
+            };
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Email */
@@ -575,6 +648,59 @@ export interface components {
             id: string;
             /** Display Name */
             display_name?: string | null;
+        };
+        /** ModelConditionRead */
+        ModelConditionRead: {
+            /** Label */
+            label: string;
+            /** Crop */
+            crop: string;
+            /** Crop Name */
+            crop_name: string;
+            /** Condition */
+            condition: string;
+            /** Condition Name */
+            condition_name: string;
+            /** Healthy */
+            healthy: boolean;
+        };
+        /** ModelCropRead */
+        ModelCropRead: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Conditions */
+            conditions: components["schemas"]["ModelConditionRead"][];
+        };
+        /** ModelInfoRead */
+        ModelInfoRead: {
+            /** Name */
+            name: string;
+            /** Version */
+            version: string;
+            /** Architecture */
+            architecture: string;
+            /** Trained On */
+            trained_on?: string | null;
+            /** Metrics */
+            metrics?: {
+                [key: string]: unknown;
+            } | null;
+            /** Benchmark */
+            benchmark?: {
+                [key: string]: unknown;
+            }[] | null;
+            /** Thresholds */
+            thresholds: {
+                [key: string]: number;
+            };
+            /** Limitations */
+            limitations?: string[];
+            /** Can Explain */
+            can_explain: boolean;
+            /** Crops */
+            crops: components["schemas"]["ModelCropRead"][];
         };
         /** ModelRead */
         ModelRead: {
@@ -802,6 +928,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CatalogRead"];
+                };
+            };
+        };
+    };
+    knowledge_v1_knowledge_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeRead"];
+                };
+            };
+        };
+    };
+    model_v1_model_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelInfoRead"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorRead"];
                 };
             };
         };

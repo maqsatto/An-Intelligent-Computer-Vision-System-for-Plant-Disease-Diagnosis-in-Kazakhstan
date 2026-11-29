@@ -59,6 +59,25 @@ test("assessment transport preserves idempotency key and bearer", async () => {
     global.fetch = original;
   }
 });
+test("knowledge and model metadata use public catalog paths", async () => {
+  const original = global.fetch;
+  const paths: string[] = [];
+  global.fetch = async (url) => {
+    paths.push(String(url));
+    return new Response(JSON.stringify({}), { status: 200 });
+  };
+  try {
+    const api = new ApiClient("https://api.example", () => null);
+    await api.knowledge();
+    await api.modelInfo();
+    assert.deepEqual(paths, [
+      "https://api.example/v1/knowledge",
+      "https://api.example/v1/model",
+    ]);
+  } finally {
+    global.fetch = original;
+  }
+});
 test("abort is forwarded to fetch", async () => {
   const original = global.fetch;
   const c = new AbortController();

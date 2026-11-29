@@ -65,6 +65,58 @@
         }
       }
     },
+    "/v1/knowledge": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Knowledge",
+        "operationId": "knowledge_v1_knowledge_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeRead"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/model": {
+      "get": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Model",
+        "operationId": "model_v1_model_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelInfoRead"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/auth/register": {
       "post": {
         "tags": [
@@ -1938,6 +1990,43 @@
               "consult_expert"
             ],
             "title": "Next Action"
+          },
+          "model_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "confident",
+                  "uncertain",
+                  "unrecognized"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Status"
+          },
+          "crop_mismatch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CropMismatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attention_image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attention Image"
           }
         },
         "additionalProperties": false,
@@ -2087,6 +2176,54 @@
         ],
         "title": "ClassRead"
       },
+      "ConditionKnowledge": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "healthy": {
+            "type": "boolean",
+            "title": "Healthy",
+            "default": false
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "symptoms": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symptoms"
+          },
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Actions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "ConditionKnowledge"
+      },
       "ContentURL": {
         "properties": {
           "url": {
@@ -2106,6 +2243,27 @@
           "expires_at"
         ],
         "title": "ContentURL"
+      },
+      "CropMismatch": {
+        "properties": {
+          "crop_id": {
+            "type": "string",
+            "title": "Crop Id"
+          },
+          "probability": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Probability"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "crop_id",
+          "probability"
+        ],
+        "title": "CropMismatch"
       },
       "CropRead": {
         "properties": {
@@ -2337,6 +2495,31 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "KnowledgeRead": {
+        "properties": {
+          "crops": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Crops"
+          },
+          "conditions": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ConditionKnowledge"
+            },
+            "type": "object",
+            "title": "Conditions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "crops",
+          "conditions"
+        ],
+        "title": "KnowledgeRead"
+      },
       "LoginRequest": {
         "properties": {
           "email": {
@@ -2385,6 +2568,162 @@
           "id"
         ],
         "title": "MeRead"
+      },
+      "ModelConditionRead": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "crop": {
+            "type": "string",
+            "title": "Crop"
+          },
+          "crop_name": {
+            "type": "string",
+            "title": "Crop Name"
+          },
+          "condition": {
+            "type": "string",
+            "title": "Condition"
+          },
+          "condition_name": {
+            "type": "string",
+            "title": "Condition Name"
+          },
+          "healthy": {
+            "type": "boolean",
+            "title": "Healthy"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "label",
+          "crop",
+          "crop_name",
+          "condition",
+          "condition_name",
+          "healthy"
+        ],
+        "title": "ModelConditionRead"
+      },
+      "ModelCropRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/ModelConditionRead"
+            },
+            "type": "array",
+            "title": "Conditions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "conditions"
+        ],
+        "title": "ModelCropRead"
+      },
+      "ModelInfoRead": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "architecture": {
+            "type": "string",
+            "title": "Architecture"
+          },
+          "trained_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trained On"
+          },
+          "metrics": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metrics"
+          },
+          "benchmark": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark"
+          },
+          "thresholds": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Thresholds"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          },
+          "can_explain": {
+            "type": "boolean",
+            "title": "Can Explain"
+          },
+          "crops": {
+            "items": {
+              "$ref": "#/components/schemas/ModelCropRead"
+            },
+            "type": "array",
+            "title": "Crops"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "architecture",
+          "thresholds",
+          "can_explain",
+          "crops"
+        ],
+        "title": "ModelInfoRead"
       },
       "ModelRead": {
         "properties": {

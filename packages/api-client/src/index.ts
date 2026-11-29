@@ -57,6 +57,12 @@ export class ApiClient {
   catalog(signal?: AbortSignal) {
     return this.request<Schemas["CatalogRead"]>("/v1/catalog", {}, signal);
   }
+  knowledge(signal?: AbortSignal) {
+    return this.request<Schemas["KnowledgeRead"]>("/v1/knowledge", {}, signal);
+  }
+  modelInfo(signal?: AbortSignal) {
+    return this.request<Schemas["ModelInfoRead"]>("/v1/model", {}, signal);
+  }
   register(
     body: { email: string; password: string; display_name?: string | null },
     signal?: AbortSignal,
