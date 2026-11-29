@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
@@ -60,6 +60,11 @@ class Quality(DTO):
     flags: list[str]
 
 
+class CropMismatch(DTO):
+    crop_id: str
+    probability: float = Field(ge=0, le=1)
+
+
 class AssessmentResult(DTO):
     outcome: Literal["predicted", "inconclusive", "unsupported_input", "retake_photo"]
     reason_codes: list[str]
@@ -67,6 +72,9 @@ class AssessmentResult(DTO):
     candidates: list[Candidate] = Field(max_length=3)
     quality: Quality
     next_action: Literal["view_guidance", "retake_photo", "select_supported_crop", "consult_expert"]
+    model_status: Literal["confident", "uncertain", "unrecognized"] | None = None
+    crop_mismatch: CropMismatch | None = None
+    attention_image: str | None = None
 
     @model_validator(mode="after")
     def prediction_matches_outcome(self):
@@ -191,6 +199,47 @@ class CatalogRead(DTO):
     catalog_version: str
     runtime_mode: Literal["production", "development"]
     crops: list[CropRead]
+
+
+class ConditionKnowledge(DTO):
+    name: str
+    healthy: bool = False
+    summary: str | None = None
+    symptoms: str | None = None
+    actions: list[str] = Field(default_factory=list)
+
+
+class KnowledgeRead(DTO):
+    crops: dict[str, str]
+    conditions: dict[str, ConditionKnowledge]
+
+
+class ModelConditionRead(DTO):
+    label: str
+    crop: str
+    crop_name: str
+    condition: str
+    condition_name: str
+    healthy: bool
+
+
+class ModelCropRead(DTO):
+    id: str
+    name: str
+    conditions: list[ModelConditionRead]
+
+
+class ModelInfoRead(DTO):
+    name: str
+    version: str
+    architecture: str
+    trained_on: str | None = None
+    metrics: dict[str, Any] | None = None
+    benchmark: list[dict[str, Any]] | None = None
+    thresholds: dict[str, float]
+    limitations: list[str] = Field(default_factory=list)
+    can_explain: bool
+    crops: list[ModelCropRead]
 
 
 class ContentURL(DTO):

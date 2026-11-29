@@ -135,6 +135,9 @@ class Queue:
 
     def complete(self, claim, result):
         result = AssessmentResult.model_validate(result).model_dump(mode="json")
+        for optional in ("model_status", "crop_mismatch", "attention_image"):
+            if result.get(optional) is None:
+                result.pop(optional, None)
         with self.sessions.begin() as db:
             locked = self._locked(db, claim)
             if locked is None:

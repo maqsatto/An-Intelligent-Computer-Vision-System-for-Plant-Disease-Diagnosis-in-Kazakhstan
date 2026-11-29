@@ -43,6 +43,24 @@ def _serve(connection, settings):
                     "quality": {"status": "not_assessed", "flags": []},
                     "next_action": "consult_expert",
                 }
+            elif claim.model_mode == "kz":
+                from agrovision_runtime.kz import KzPredictor, validate_kz_bundle
+
+                if settings.environment == "production":
+                    raise ValueError("KZ research predictor is disabled")
+                if not claim.bundle_path or not claim.bundle_manifest:
+                    raise ValueError("KZ bundle is not pinned")
+                manifest_digest = hashlib.sha256(
+                    json.dumps(claim.bundle_manifest, sort_keys=True, separators=(",", ":")).encode()
+                ).hexdigest()
+                cache_key = (claim.model["artifact_sha256"], claim.model_mode, manifest_digest)
+                if cache_key not in cache:
+                    bundle = validate_kz_bundle(Path(claim.bundle_path))
+                    if bundle.snapshot() != claim.model or bundle.manifest != claim.bundle_manifest:
+                        connection.send(("error", "bundle_mismatch", False))
+                        continue
+                    cache[cache_key] = KzPredictor(bundle)
+                result = cache[cache_key].predict(content, claim.crop_id, claim.organ)
             else:
                 from agrovision_runtime import (
                     OnnxPredictor,

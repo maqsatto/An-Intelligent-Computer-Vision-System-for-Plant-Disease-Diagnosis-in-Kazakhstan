@@ -118,6 +118,51 @@ def create_app(settings: Settings | None = None):
 
         return get_catalog(settings)
 
+    @app.get("/v1/knowledge", response_model=S.KnowledgeRead, tags=["catalog"])
+    def knowledge():
+        from .knowledge import load_knowledge
+
+        return load_knowledge(settings)
+
+    @app.get(
+        "/v1/model",
+        response_model=S.ModelInfoRead,
+        responses={503: {"model": S.ErrorRead}},
+        tags=["catalog"],
+    )
+    def model():
+        from .catalog.service import active_kz_bundle
+        from .knowledge import load_knowledge
+
+        kz = active_kz_bundle(settings)
+        if kz is None:
+            raise APIError(503, "model_unavailable", "KZ-модель не настроена на сервере.")
+        data = kz.model_info()
+        knowledge_data = load_knowledge(settings)
+        crops = []
+        for crop_id, crop_name in knowledge_data["crops"].items():
+            if crop_id not in kz.crops:
+                continue
+            conditions = []
+            for label in kz.classes:
+                if not label.startswith(crop_id + "__"):
+                    continue
+                condition_id = label.split("__", 1)[1]
+                info = knowledge_data["conditions"].get(condition_id, {})
+                conditions.append(
+                    {
+                        "label": label,
+                        "crop": crop_id,
+                        "crop_name": crop_name,
+                        "condition": condition_id,
+                        "condition_name": info.get("name", condition_id),
+                        "healthy": bool(info.get("healthy")),
+                    }
+                )
+            crops.append({"id": crop_id, "name": crop_name, "conditions": conditions})
+        data["crops"] = crops
+        return data
+
     def token_response(account) -> dict:
         from .identity.accounts import issue_token
 
