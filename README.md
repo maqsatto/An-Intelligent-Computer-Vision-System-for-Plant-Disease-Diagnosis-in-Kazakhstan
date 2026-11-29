@@ -70,7 +70,7 @@ A phone must reach the computer's API origin on the same network. The local demo
 
 ## Local setup
 
-Verified environment: Linux, Python **3.12.13**, uv **0.12.1**, Node **26.12.0**, pnpm **11.25.0**, PostgreSQL **17.6**, Expo **55.0.31**, RN **0.83.10**, React **19.2.0**. Python and JS dependencies are locked. GPU training is optional and separate from API verification.
+Verified environment: Linux/Windows, Python **3.12.13**, uv **0.13.8**, Node **26.13.1**, pnpm **11.25.0**, PostgreSQL **17.6**, Expo **55.0.32**, RN **0.83.10**, React **19.2.0**. Python and JS dependencies are locked. GPU training is optional and separate from API verification.
 
 ```bash
 python3 scripts/setup_local.py       # private ignored .env; never overwrites an existing one

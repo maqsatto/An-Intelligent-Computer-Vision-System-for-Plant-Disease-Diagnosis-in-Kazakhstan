@@ -34,16 +34,19 @@ def active_bundle(settings):
         return _load_active_bundle(settings)
 
 
+def kz_configured(settings):
+    return bool(getattr(settings, "kz_bundle_dir", None)) and settings.environment != "production"
+
+
 def active_kz_bundle(settings):
     """Load the research-only KZ ensemble bundle, if explicitly configured."""
-    path = getattr(settings, "kz_bundle_dir", None)
-    if not path or settings.environment == "production":
+    if not kz_configured(settings):
         return None
     from agrovision_runtime.kz import validate_kz_bundle
 
     with _validation_lock:
         try:
-            return validate_kz_bundle(Path(path))
+            return validate_kz_bundle(Path(settings.kz_bundle_dir))
         except ValueError:
             return None
 
@@ -69,6 +72,8 @@ def select_model(settings, crop_id, organ):
     kz = active_kz_bundle(settings)
     if kz is not None and kz.supports(crop_id, organ):
         return kz.snapshot(), str(kz.directory), "kz", kz.manifest
+    if kz_configured(settings):
+        raise APIError(503, "model_unavailable", "KZ-модель настроена, но недоступна. Проверьте бандл.")
     if crop_id not in PILOT_CROPS:
         raise APIError(422, "unsupported_crop", "Для этой культуры анализ пока не поддерживается.")
     bundle, mode = active_bundle(settings)
@@ -107,6 +112,24 @@ def get_catalog(settings):
             "catalog_version": "catalog-kz-v1",
             "runtime_mode": "development",
             "crops": entries,
+        }
+    if kz_configured(settings):
+        return {
+            "catalog_version": "catalog-kz-v1",
+            "runtime_mode": "development",
+            "crops": [
+                {
+                    "id": crop,
+                    "name_ru": name,
+                    "support_status": "unavailable",
+                    "can_assess": False,
+                    "supported_organs": [],
+                    "model_version": None,
+                    "availability_reason": "model_unavailable",
+                    "classes": [],
+                }
+                for crop, name in CROPS.items()
+            ],
         }
     bundle, mode = active_bundle(settings)
     synthetic = settings.dev_predictor and settings.environment != "production"

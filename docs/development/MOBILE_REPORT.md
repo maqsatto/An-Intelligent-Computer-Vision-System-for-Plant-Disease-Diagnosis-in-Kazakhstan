@@ -87,7 +87,7 @@ Verified locally on 2026-11-29:
 
 - `uv sync --frozen` recreated the Python 3.12 environment; migrations applied to
   an isolated PostgreSQL 17 cluster on port 55432.
-- `uv run pytest -q --ignore=tests/evaluation/test_evaluate_cases.py` — **114
+- `uv run pytest -q --ignore=tests/evaluation/test_evaluate_cases.py` — **117
   passed**. The excluded module imports the Linux-only `resource` module; it does
   not exercise the mobile or KZ path.
 - `pnpm typecheck` and `pnpm test:mobile` — **21 passed** after the KZ UI work.

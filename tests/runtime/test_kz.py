@@ -176,10 +176,32 @@ def test_to_assessment_maps_confident_and_mismatch() -> None:
     assert result["reason_codes"] == ["research_model_unvalidated"]
 
 
+def test_snapshot_changes_when_model_content_changes_at_same_size(bundle_dir: Path) -> None:
+    before = validate_kz_bundle(bundle_dir).snapshot()
+    model_path = bundle_dir / "m.onnx"
+    payload = bytearray(model_path.read_bytes())
+    payload[-1] ^= 1
+    model_path.write_bytes(payload)
+    after = validate_kz_bundle(bundle_dir).snapshot()
+    assert before["artifact_sha256"] != after["artifact_sha256"]
+
+
 def test_missing_model_file_is_rejected(bundle_dir: Path) -> None:
     (bundle_dir / "m.onnx").unlink()
     with pytest.raises(ValueError):
         validate_kz_bundle(bundle_dir)
+
+
+def test_geometry_failure_is_an_image_error(bundle_dir: Path, monkeypatch) -> None:
+    import agrovision_runtime.kz as kz
+
+    def reject(*_args, **_kwargs):
+        raise kz.InputImageError("too many pixels")
+
+    monkeypatch.setattr(kz, "validate_image_geometry", reject)
+    with pytest.raises(kz.ImageError) as caught:
+        kz.load_image(image((0, 255, 0)))
+    assert str(caught.value) == "too_large"
 
 
 def test_explain_returns_jpeg(bundle_dir: Path) -> None:

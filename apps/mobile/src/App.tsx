@@ -141,6 +141,10 @@ function AppContent() {
       if ((e as Error)?.name === "AbortError") return;
       const a = e as ApiError;
       if (a.status === 401) {
+        if (!tokenRef.current) {
+          setError(a.message || "Неверный email или пароль.");
+          return;
+        }
         sessionEpoch.current++;
         newAttempt.current = null;
         stop();

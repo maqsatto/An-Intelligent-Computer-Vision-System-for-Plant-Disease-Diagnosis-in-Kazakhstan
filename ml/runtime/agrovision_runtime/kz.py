@@ -25,7 +25,7 @@ SHORT = 256
 MAX_SOURCE_PIXELS = 20_000_000
 
 
-class ImageError(ValueError):
+class ImageError(InputImageError):
     pass
 
 
@@ -35,6 +35,24 @@ class KzBundleError(ValueError):
 
 def _sha(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
+
+
+_DIGEST_CACHE: dict[tuple, str] = {}
+
+
+def _artifact_digest(directory: Path, manifest_bytes: bytes, members: list[dict]) -> str:
+    files = []
+    for member in members:
+        path = (directory / member["file"]).resolve()
+        stat = path.stat()
+        files.append((str(path), stat.st_size, stat.st_mtime_ns))
+    key = (str(directory), _sha(manifest_bytes), tuple(files))
+    if key not in _DIGEST_CACHE:
+        digest = hashlib.sha256(manifest_bytes)
+        for path, _, _ in files:
+            digest.update(hashlib.sha256(Path(path).read_bytes()).digest())
+        _DIGEST_CACHE[key] = digest.hexdigest()
+    return _DIGEST_CACHE[key]
 
 
 def _require(condition: bool, message: str) -> None:
@@ -113,7 +131,7 @@ def validate_kz_bundle(directory: Path) -> KzBundle:
         _require(thresholds["confident"] >= thresholds["uncertain"], "invalid threshold order")
         models = manifest["models"]
         _require(isinstance(models, list) and models, "missing models")
-        parts = [json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()]
+        manifest_bytes = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
         for member in models:
             path = (directory / member["file"]).resolve()
             _require(path.is_relative_to(directory), "model path escapes bundle")
@@ -122,12 +140,15 @@ def validate_kz_bundle(directory: Path) -> KzBundle:
             _require(member.get("temperature", 1.0) > 0, "invalid temperature")
             _require(type(member.get("weight", 1.0)) in (int, float), "invalid weight")
             _require(member.get("weight", 1.0) >= 0, "invalid weight")
-            parts.append(f"{member['file']}:{path.stat().st_size}".encode())
     except KeyError as exc:
         raise KzBundleError(f"invalid KZ bundle: missing {exc}") from exc
     except (OSError, json.JSONDecodeError) as exc:
         raise KzBundleError(f"invalid KZ bundle: {exc}") from exc
-    return KzBundle(directory=directory, manifest=manifest, digest=_sha(b"|".join(parts)))
+    return KzBundle(
+        directory=directory,
+        manifest=manifest,
+        digest=_artifact_digest(directory, manifest_bytes, models),
+    )
 
 
 def load_image(data: bytes) -> tuple[np.ndarray, dict]:
@@ -136,8 +157,8 @@ def load_image(data: bytes) -> tuple[np.ndarray, dict]:
         with Image.open(io.BytesIO(data)) as probe:
             validate_image_geometry(*probe.size, SHORT, max_source_pixels=MAX_SOURCE_PIXELS)
             image = ImageOps.exif_transpose(probe).convert("RGB")
-    except InputImageError:
-        raise
+    except InputImageError as exc:
+        raise ImageError("too_large") from exc
     except Exception as exc:  # noqa: BLE001
         raise ImageError("not_an_image") from exc
     width, height = image.size

@@ -68,6 +68,21 @@ def test_select_model_still_rejects_unknown_organ(monkeypatch, settings):
         raise AssertionError("unsupported organ was accepted")
 
 
+def test_broken_kz_bundle_does_not_fall_back_to_synthetic(monkeypatch, settings, tmp_path):
+    settings.kz_bundle_dir = tmp_path / "missing"
+    monkeypatch.setattr(service, "active_kz_bundle", lambda _settings: None)
+    catalog = service.get_catalog(settings)
+    assert all(not item["can_assess"] for item in catalog["crops"])
+    assert all(item["availability_reason"] == "model_unavailable" for item in catalog["crops"])
+    try:
+        service.select_model(settings, "wheat", "leaf")
+    except Exception as exc:
+        assert getattr(exc, "status", None) == 503
+        assert getattr(exc, "code", None) == "model_unavailable"
+    else:
+        raise AssertionError("broken KZ configuration fell back to another predictor")
+
+
 def test_production_refuses_kz_bundle():
     try:
         Settings(
