@@ -91,7 +91,7 @@ Verified locally on 2026-11-29:
   passed**. The excluded module imports the Linux-only `resource` module; it does
   not exercise the mobile or KZ path.
 - `pnpm typecheck` and `pnpm test:mobile` — **21 passed** after the KZ UI work.
-- Android export — **980 modules**, Hermes Android bundle **2.6 MB**.
+- Android export — **833 modules**, Hermes Android bundle **2.6 MB**.
 - Real API smoke test with `webapp/static/samples/tomato__late_blight.jpg`:
   catalog `catalog-kz-v1` with nine entries; model `AgroVision KZ 1.0`; result
   `confident`, tomato late blight **95.2 %**, quality passed, attention image
