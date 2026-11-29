@@ -101,9 +101,9 @@ Verified locally on 2026-11-29:
   auto crop → Android photo picker → upload → queued/running → 95.2 % research
   result → attention map → agronomic advice → history reopening → model page.
   No React Native or Android runtime errors were recorded.
-- Local artifact: `artifacts/android/agrovision-demo-x86_64.apk`, 69,826,332
+- Local artifact: `artifacts/android/agrovision-demo-x86_64.apk`, 69,826,344
   bytes, SHA256
-  `76df217b142f2ba40e86a93edb963d8b0d738749ea09d2d4e7686c00f1765018`, v2
+  `ecc583dbdc17010fa487661aeff66c5b36090ed9f9905ba3d5a049fd9ab6d5ef`, v2
   signature verified, native code for arm64-v8a/armeabi-v7a/x86/x86_64. It uses
   the generated debug signing key and is suitable for local demonstration only.
   The bundle embeds `http://10.0.2.2:8010`; the local API must run on port 8010
