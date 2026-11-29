@@ -23,11 +23,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import {
-  MD3LightTheme,
-  PaperProvider,
-  BottomNavigation,
-} from "react-native-paper";
+import { MD3LightTheme, PaperProvider, BottomNavigation } from "react-native-paper";
 import * as ImagePicker from "expo-image-picker";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as Crypto from "expo-crypto";
@@ -40,27 +36,25 @@ import {
   saveAccountToken,
   signInOidc,
 } from "./auth";
-import {
-  conditionLabel,
-  delay,
-  outcomeCopy,
-  pollAssessment,
-  reasons,
-  runSubmission,
-  type Draft,
-} from "./flow";
-const C = {
-  background: "#f6f7f2",
-  surface: "#ffffff",
-  brand: "#174c38",
-  action: "#267a51",
-  text: "#182a20",
-  muted: "#647369",
-  tint: "#e5f1e9",
-  border: "#dce5dd",
-  warning: "#fff1d2",
-  danger: "#9c382f",
-};
+import { pollAssessment, runSubmission, type Draft } from "./flow";
+import { cropName, historyLabel, type Knowledge } from "./knowledge";
+import { Button, Card, Chip, Heading, Label, Meta, Notice } from "./components";
+import { ResultView } from "./ResultView";
+import { ModelView } from "./ModelView";
+import { C, serif } from "./theme";
+
+type Screen =
+  | "home"
+  | "crops"
+  | "capture"
+  | "preview"
+  | "progress"
+  | "result"
+  | "history"
+  | "login"
+  | "model";
+type Crop = Schemas["CatalogRead"]["crops"][number];
+
 const theme = {
   ...MD3LightTheme,
   colors: {
@@ -72,72 +66,16 @@ const theme = {
     onSurfaceVariant: C.muted,
   },
 };
-type Screen =
-  | "home"
-  | "crops"
-  | "capture"
-  | "preview"
-  | "progress"
-  | "result"
-  | "history"
-  | "login";
-type Crop = Schemas["CatalogRead"]["crops"][number];
-function Button({
-  label,
-  onPress,
-  secondary = false,
-  disabled = false,
-}: {
-  label: string;
-  onPress: () => void;
-  secondary?: boolean;
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        s.button,
-        secondary && s.secondary,
-        disabled && { opacity: 0.45 },
-        pressed && { opacity: 0.75 },
-      ]}
-    >
-      <Text style={[s.buttonText, secondary && { color: C.brand }]}>
-        {label}
-      </Text>
-    </Pressable>
-  );
+
+function cropSupport(crop: Crop) {
+  if (!crop.can_assess) return "Сохранение фото без анализа";
+  if (crop.support_status === "development")
+    return crop.model_version?.startsWith("dev-synthetic")
+      ? "Демонстрационная обработка"
+      : "Исследовательская оценка листа";
+  return "Проверка листьев";
 }
-function Notice({
-  title,
-  body,
-  warning = false,
-}: {
-  title: string;
-  body?: string;
-  warning?: boolean;
-}) {
-  return (
-    <View style={[s.notice, warning && { backgroundColor: C.warning }]}>
-      <Text style={s.label}>{title}</Text>
-      {body && <Text style={s.body}>{body}</Text>}
-    </View>
-  );
-}
-function Heading({ title, body }: { title: string; body?: string }) {
-  return (
-    <>
-      <Text accessibilityRole="header" style={s.heading}>
-        {title}
-      </Text>
-      {body && <Text style={s.muted}>{body}</Text>}
-    </>
-  );
-}
+
 function AppContent() {
   const [screen, setScreen] = useState<Screen>("home");
   const [token, setToken] = useState<string | null>(null);
@@ -152,6 +90,7 @@ function AppContent() {
     [],
   );
   const [catalog, setCatalog] = useState<Schemas["CatalogRead"] | null>(null);
+  const [knowledge, setKnowledge] = useState<Knowledge | null>(null);
   const [actor, setActor] = useState<Schemas["MeRead"] | null>(null);
   const [crop, setCrop] = useState<Crop | null>(null);
   const [history, setHistory] = useState<Schemas["ObservationRead"][]>([]);
@@ -182,10 +121,12 @@ function AppContent() {
   const sessionEpoch = useRef(0);
   const submitLock = useRef(false);
   const newAttempt = useRef<{ source: string; key: string } | null>(null);
+
   const stop = useCallback(() => {
     active.current?.abort();
     active.current = null;
   }, []);
+
   const navigate = useCallback(
     (next: Screen) => {
       stop();
@@ -194,6 +135,7 @@ function AppContent() {
     },
     [stop],
   );
+
   const handleError = useCallback(
     (e: unknown) => {
       if ((e as Error)?.name === "AbortError") return;
@@ -219,13 +161,18 @@ function AppContent() {
       }
       setError(
         a instanceof ApiError
-          ? `${a.message}${a.requestId ? ` · код обращения ${a.requestId}` : ""}${a.status === 429 ? ` · повторите через ${a.retryAfter ?? "несколько"} секунд` : ""}`
+          ? `${a.message}${a.requestId ? ` · код обращения ${a.requestId}` : ""}${
+              a.status === 429
+                ? ` · повторите через ${a.retryAfter ?? "несколько"} секунд`
+                : ""
+            }`
           : ((e as Error)?.message ??
               "Не удалось подключиться. Проверьте сеть и адрес API."),
       );
     },
     [stop],
   );
+
   const loadCatalog = useCallback(async () => {
     try {
       setCatalog(await api.catalog());
@@ -233,6 +180,15 @@ function AppContent() {
       handleError(e);
     }
   }, [api, handleError]);
+
+  const loadKnowledge = useCallback(async () => {
+    try {
+      setKnowledge(await api.knowledge());
+    } catch {
+      // The catalog and result ids still work without the optional copy.
+    }
+  }, [api]);
+
   const loadHistory = useCallback(
     async (append = false) => {
       if (!tokenRef.current) return;
@@ -242,10 +198,7 @@ function AppContent() {
         if (epoch !== sessionEpoch.current) return;
         setHistory((old) =>
           append
-            ? [
-                ...old,
-                ...p.items.filter((n) => !old.some((o) => o.id === n.id)),
-              ]
+            ? [...old, ...p.items.filter((n) => !old.some((o) => o.id === n.id))]
             : p.items,
         );
         setCursor(p.next_cursor);
@@ -255,8 +208,10 @@ function AppContent() {
     },
     [api, cursor, handleError],
   );
+
   useEffect(() => {
     void loadCatalog();
+    void loadKnowledge();
     const epoch = sessionEpoch.current;
     if (authMode === "password")
       void restoreAccountToken()
@@ -272,6 +227,7 @@ function AppContent() {
         .catch(handleError);
     return stop;
   }, []);
+
   useEffect(() => {
     if (!token) return;
     const epoch = sessionEpoch.current;
@@ -285,6 +241,7 @@ function AppContent() {
       })
       .catch(handleError);
   }, [token]);
+
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       if (screen === "home") return false;
@@ -293,12 +250,14 @@ function AppContent() {
     });
     return () => sub.remove();
   }, [screen, navigate]);
+
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {
       if (state !== "active") stop();
     });
     return () => sub.remove();
   }, [stop]);
+
   const login = async () => {
     const epoch = sessionEpoch.current;
     setBusy(true);
@@ -328,6 +287,7 @@ function AppContent() {
       setToken(t);
       setOperatorToken("");
       setPassword("");
+      setRegistering(false);
       navigate("home");
     } catch (e) {
       tokenRef.current = null;
@@ -336,6 +296,7 @@ function AppContent() {
       setBusy(false);
     }
   };
+
   const logout = async () => {
     sessionEpoch.current++;
     newAttempt.current = null;
@@ -350,11 +311,13 @@ function AppContent() {
     setAssessment(null);
     setImage(null);
     setFeedback("");
+    setFeedbackSent(false);
     setOperatorToken("");
     setPassword("");
     navigate("home");
     await clearSession();
   };
+
   const start = () => {
     if (!token) {
       navigate("login");
@@ -365,12 +328,18 @@ function AppContent() {
     setImage(null);
     setAssessment(null);
     setObservation(null);
-    setCrop(null);
     setFeedback("");
     setFeedbackSent(false);
+    setCrop(
+      catalog?.crops.find((c) => c.id === "auto") ??
+        catalog?.crops.find((c) => c.can_assess) ??
+        null,
+    );
     navigate("crops");
   };
+
   const pick = async (camera: boolean) => {
+    if (!crop) return;
     const epoch = sessionEpoch.current;
     setError("");
     setBusy(true);
@@ -418,7 +387,7 @@ function AppContent() {
         observationId: Crypto.randomUUID(),
         photoId: Crypto.randomUUID(),
         key: Crypto.randomUUID(),
-        cropId: crop!.id,
+        cropId: crop.id,
         capturedAt: new Date().toISOString(),
         notes: "",
         uri: processed.uri,
@@ -432,12 +401,14 @@ function AppContent() {
       setBusy(false);
     }
   };
+
   const watch = async (id: string, controller: AbortController) => {
     const a = await pollAssessment(api, id, controller.signal, setAssessment);
     setAssessment(a);
     setScreen("result");
     void loadHistory();
   };
+
   const submit = async () => {
     if (!draft || !crop || submitLock.current) return;
     submitLock.current = true;
@@ -473,6 +444,7 @@ function AppContent() {
       setBusy(false);
     }
   };
+
   const resume = async () => {
     if (!assessment) return;
     stop();
@@ -488,6 +460,7 @@ function AppContent() {
       setBusy(false);
     }
   };
+
   const retryFailed = async () => {
     if (!assessment || submitLock.current) return;
     submitLock.current = true;
@@ -520,6 +493,7 @@ function AppContent() {
       setBusy(false);
     }
   };
+
   const openObservation = async (o: Schemas["ObservationRead"]) => {
     newAttempt.current = null;
     navigate("result");
@@ -534,7 +508,7 @@ function AppContent() {
     setFeedbackSent(false);
     setFeedback("");
     try {
-      const p = o.photos.find((p) => p.status === "ready");
+      const p = o.photos.find((photo) => photo.status === "ready");
       if (p) {
         const u = await api.contentUrl(p.id, c.signal);
         if (!c.signal.aborted) setImage(api.privateImage(u.url));
@@ -545,44 +519,79 @@ function AppContent() {
       setBusy(false);
     }
   };
+
+  const sendFeedback = (helpful: boolean | null, suspected: boolean) => {
+    if (!assessment) return;
+    setBusy(true);
+    void api
+      .feedback(assessment.id, {
+        helpful,
+        suspected_error: suspected,
+        note: feedback || null,
+      })
+      .then(() => setFeedbackSent(true))
+      .catch(handleError)
+      .finally(() => setBusy(false));
+  };
+
+  const removeObservation = () => {
+    const id = observation?.id ?? assessment?.observation_id;
+    if (!id) return;
+    setBusy(true);
+    void api
+      .deleteObservation(id)
+      .then(() => {
+        setImage(null);
+        setObservation(null);
+        setAssessment(null);
+        navigate("history");
+        void loadHistory();
+      })
+      .catch(handleError)
+      .finally(() => setBusy(false));
+  };
+
   const rows = (items: Schemas["ObservationRead"][]) =>
-    items.map((o) => (
-      <Pressable
-        key={o.id}
-        onPress={() => void openObservation(o)}
-        accessibilityRole="button"
-        style={s.row}
-      >
-        <Text style={s.label}>
-          {catalog?.crops.find((c) => c.id === o.crop_id)?.name_ru ?? o.crop_id}{" "}
-          · лист
-        </Text>
-        <Text style={s.caption}>
-          {new Date(o.captured_at).toLocaleDateString("ru-RU")} ·{" "}
-          {o.assessments.length
-            ? {
-                queued: "В очереди",
-                running: "Анализируется",
-                completed: "Результат готов",
-                failed: "Технический сбой",
-              }[o.assessments.at(-1)!.status]
-            : "Сохранено без анализа"}
-        </Text>
-        {o.notes && (
-          <Text numberOfLines={2} style={s.caption}>
-            {o.notes}
-          </Text>
-        )}
-      </Pressable>
-    ));
-  const result = assessment?.result;
-  const copy = result ? outcomeCopy(result.outcome, result.reason_codes) : null;
+    items.map((o) => {
+      const last = o.assessments.at(-1);
+      const status = last
+        ? {
+            queued: "В очереди",
+            running: "Анализируется",
+            completed: "Результат готов",
+            failed: "Технический сбой",
+          }[last.status]
+        : "Сохранено без анализа";
+      return (
+        <Pressable
+          key={o.id}
+          onPress={() => void openObservation(o)}
+          accessibilityRole="button"
+          style={({ pressed }) => [s.row, pressed && { opacity: 0.75 }]}
+        >
+          <View style={s.rowTop}>
+            <Text style={s.rowTitle}>{historyLabel(knowledge, o)}</Text>
+            <Text style={s.rowDate}>
+              {new Date(o.captured_at).toLocaleDateString("ru-RU")}
+            </Text>
+          </View>
+          <Text style={s.rowStatus}>{status}</Text>
+          {o.notes && (
+            <Text numberOfLines={2} style={s.rowNote}>
+              {o.notes}
+            </Text>
+          )}
+        </Pressable>
+      );
+    });
+
   const researchModel =
     catalog?.crops.some(
       (c) => c.model_version && !c.model_version.startsWith("dev-synthetic"),
     ) ?? false;
   const primary =
     screen === "home" || screen === "history" || screen === "crops";
+
   return (
     <SafeAreaView style={s.safe} edges={["top", "bottom"]}>
       <StatusBar barStyle="dark-content" backgroundColor={C.background} />
@@ -595,30 +604,41 @@ function AppContent() {
             accessibilityRole="button"
             accessibilityLabel="На главную"
             onPress={() => navigate("home")}
-            style={{ minHeight: 48, justifyContent: "center" }}
+            style={s.brandButton}
           >
             <Text style={s.brand}>
               {primary ? "AgroVision" : "‹ AgroVision"}
             </Text>
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() =>
-              token
-                ? Alert.alert(
-                    "Аккаунт",
-                    actor?.display_name ?? "Вы вошли в AgroVision",
-                    [
-                      { text: "Закрыть" },
-                      { text: "Выйти", onPress: () => void logout() },
-                    ],
-                  )
-                : navigate("login")
-            }
-            style={s.account}
-          >
-            <Text style={s.caption}>{token ? "Аккаунт" : "Войти"}</Text>
-          </Pressable>
+          <View style={s.topActions}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => navigate("model")}
+              style={s.topLink}
+            >
+              <Text style={s.topLinkText}>О модели</Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                token
+                  ? Alert.alert(
+                      "Аккаунт",
+                      actor?.display_name ?? "Вы вошли в AgroVision",
+                      [
+                        { text: "Закрыть" },
+                        { text: "Выйти", onPress: () => void logout() },
+                      ],
+                    )
+                  : navigate("login")
+              }
+              style={s.topLink}
+            >
+              <Text style={s.topLinkText}>
+                {token ? "Аккаунт" : "Войти"}
+              </Text>
+            </Pressable>
+          </View>
         </View>
         <ScrollView
           contentContainerStyle={s.content}
@@ -629,8 +649,8 @@ function AppContent() {
                 refreshing={refreshing}
                 onRefresh={() => {
                   setRefreshing(true);
-                  Promise.all([loadCatalog(), loadHistory()]).finally(() =>
-                    setRefreshing(false),
+                  Promise.all([loadCatalog(), loadKnowledge(), loadHistory()]).finally(
+                    () => setRefreshing(false),
                   );
                 }}
                 tintColor={C.brand}
@@ -640,11 +660,9 @@ function AppContent() {
         >
           {catalog?.runtime_mode === "development" && (
             <Notice
-              warning
+              tone="warn"
               title={
-                researchModel
-                  ? "Исследовательская модель"
-                  : "Демонстрационный режим"
+                researchModel ? "Исследовательская модель" : "Демонстрационный режим"
               }
               body={
                 researchModel
@@ -654,44 +672,50 @@ function AppContent() {
             />
           )}
           {error !== "" && (
-            <View
-              accessibilityRole="alert"
-              style={[s.notice, { backgroundColor: "#fbe9e5" }]}
-            >
-              <Text style={[s.body, { color: C.danger }]}>{error}</Text>
+            <Notice tone="bad" body={error}>
               <Button
+                variant="secondary"
                 label="Закрыть сообщение"
-                secondary
                 onPress={() => setError("")}
               />
-            </View>
+            </Notice>
           )}
+
           {screen === "home" && (
             <>
               <View style={s.pill}>
-                <Text style={s.caption}>Полевой помощник</Text>
+                <Text style={s.pillText}>Полевой помощник</Text>
               </View>
               <Heading
                 title="Забота о растениях начинается с фото"
                 body="Сохраните наблюдение и проверьте видимые признаки на листе."
               />
               <View style={s.hero}>
-                <Text style={[s.title, { color: "white" }]}>
-                  Что с моим растением?
-                </Text>
-                <Text style={[s.body, { color: "white" }]}>
-                  Выберите культуру. Снимите один лист крупным планом.
+                <Text style={s.heroTitle}>Что с моим растением?</Text>
+                <Text style={s.heroBody}>
+                  Снимите один лист крупным планом. Культуру можно выбрать
+                  вручную или оставить «Авто».
                 </Text>
               </View>
               <Button label="Новое наблюдение" onPress={start} />
-              <Text style={s.title}>Последние наблюдения</Text>
+              <View style={s.sectionRow}>
+                <Text style={s.sectionTitle}>Последние наблюдения</Text>
+                {history.length > 0 && (
+                  <Pressable
+                    onPress={() => {
+                      navigate("history");
+                      void loadHistory();
+                    }}
+                  >
+                    <Text style={s.linkText}>Вся история</Text>
+                  </Pressable>
+                )}
+              </View>
               {history.length ? (
                 rows(history.slice(0, 3))
               ) : (
                 <Notice
-                  title={
-                    token ? "Пока нет наблюдений" : "Ваша история в одном месте"
-                  }
+                  title={token ? "Пока нет наблюдений" : "Ваша история в одном месте"}
                   body={
                     token
                       ? "Первое фото появится здесь после сохранения."
@@ -699,22 +723,33 @@ function AppContent() {
                   }
                 />
               )}
-              <Text style={s.caption}>
-                Фото помогает оценить внешние признаки. Для подтверждения
-                причины повреждения нужен специалист.
-              </Text>
+              <Card>
+                <Label>Как это работает</Label>
+                <Text style={s.body}>Один лист · мягкий дневной свет · без фильтров.</Text>
+                <Text style={s.muted}>
+                  Модель показывает гипотезы по видимым признакам. Для
+                  подтверждения причины нужен специалист.
+                </Text>
+                <Button
+                  variant="secondary"
+                  label="О модели и метриках"
+                  onPress={() => navigate("model")}
+                />
+              </Card>
               {!catalog && (
                 <Button
+                  variant="secondary"
                   label="Повторить подключение"
-                  secondary
                   onPress={() => void loadCatalog()}
                 />
               )}
             </>
           )}
+
           {screen === "login" && (
             <>
               <Heading
+                eyebrow="Аккаунт"
                 title="Ваши наблюдения — под защитой"
                 body="Войдите, чтобы сохранять снимки и видеть только свою историю."
               />
@@ -727,6 +762,7 @@ function AppContent() {
                       value={displayName}
                       onChangeText={setDisplayName}
                       placeholder="Имя (необязательно)"
+                      placeholderTextColor={C.muted}
                       maxLength={80}
                     />
                   )}
@@ -740,6 +776,7 @@ function AppContent() {
                     value={email}
                     onChangeText={setEmail}
                     placeholder="Email"
+                    placeholderTextColor={C.muted}
                   />
                   <TextInput
                     accessibilityLabel="Пароль"
@@ -753,13 +790,14 @@ function AppContent() {
                     placeholder={
                       registering ? "Пароль (минимум 8 символов)" : "Пароль"
                     }
+                    placeholderTextColor={C.muted}
                     maxLength={128}
                   />
                 </>
               ) : authMode === "development" ? (
                 <>
                   <Notice
-                    warning
+                    tone="warn"
                     title="Вход для локальной разработки"
                     body="Введите подписанный токен оператора. Он хранится только в памяти приложения и исчезнет после закрытия."
                   />
@@ -772,6 +810,7 @@ function AppContent() {
                     value={operatorToken}
                     onChangeText={setOperatorToken}
                     placeholder="Bearer token"
+                    placeholderTextColor={C.muted}
                   />
                 </>
               ) : (
@@ -799,12 +838,8 @@ function AppContent() {
               />
               {authMode === "password" && (
                 <Button
-                  secondary
-                  label={
-                    registering
-                      ? "У меня уже есть аккаунт"
-                      : "Создать аккаунт"
-                  }
+                  variant="secondary"
+                  label={registering ? "У меня уже есть аккаунт" : "Создать аккаунт"}
                   onPress={() => {
                     setRegistering((v) => !v);
                     setError("");
@@ -812,101 +847,117 @@ function AppContent() {
                 />
               )}
               <Button
-                secondary
+                variant="secondary"
                 label="Вернуться на главную"
                 onPress={() => navigate("home")}
               />
             </>
           )}
+
           {screen === "crops" && (
             <>
               <Heading
+                eyebrow="Шаг 1"
                 title="Какая это культура?"
-                body="Выбор культуры определяет доступные возможности анализа."
+                body="«Авто» определит культуру по фотографии. Можно указать вручную, если уверены."
               />
-              {catalog?.crops.map((c) => (
-                <Pressable
-                  accessibilityRole="button"
-                  key={c.id}
-                  style={s.row}
-                  onPress={() => {
-                    setCrop(c);
-                    navigate("capture");
-                  }}
-                >
-                  <Text style={s.label}>{c.name_ru}</Text>
-                  <Text style={s.caption}>
-                    {c.can_assess
-                      ? c.support_status === "development"
-                        ? c.model_version?.startsWith("dev-synthetic")
-                          ? "Демонстрационная обработка"
-                          : "Исследовательская оценка листа"
-                        : "Проверка листьев"
-                      : "Сохранение фото без анализа"}
-                  </Text>
-                </Pressable>
-              ))}
+              <View style={s.chips}>
+                {catalog?.crops.map((c) => (
+                  <Chip
+                    key={c.id}
+                    label={c.name_ru}
+                    selected={crop?.id === c.id}
+                    disabled={!c.can_assess}
+                    onPress={() => setCrop(c)}
+                  />
+                ))}
+              </View>
+              {crop && (
+                <Card>
+                  <Label>{crop.name_ru}</Label>
+                  <Text style={s.muted}>{cropSupport(crop)}</Text>
+                  {!crop.can_assess && (
+                    <Text style={s.muted}>
+                      Для этой культуры доступно только сохранение фото без
+                      анализа.
+                    </Text>
+                  )}
+                </Card>
+              )}
               {!catalog && (
                 <Button
-                  secondary
+                  variant="secondary"
                   label="Загрузить каталог"
                   onPress={() => void loadCatalog()}
                 />
               )}
-              <Notice
-                title="Один лист — один анализ"
-                body="Выберите культуру, затем снимите один лист крупным планом. Доступность определяется каталогом сервера."
+              <Button
+                label="Продолжить"
+                disabled={!crop}
+                onPress={() => navigate("capture")}
+              />
+              <Button
+                variant="secondary"
+                label="На главную"
+                onPress={() => navigate("home")}
               />
             </>
           )}
+
           {screen === "capture" && (
             <>
               <Heading
+                eyebrow="Шаг 2"
                 title={`${crop?.name_ru ?? "Растение"} · лист`}
-                body="Найдите лист с заметными признаками. Снимайте при мягком дневном свете."
+                body={
+                  crop?.id === "auto"
+                    ? "Снимите один лист крупным планом — культуру определит модель."
+                    : "Найдите лист с заметными признаками. Снимайте при мягком дневном свете."
+                }
               />
               {!crop?.can_assess && (
                 <Notice
-                  warning
+                  tone="warn"
                   title="Анализ пока недоступен"
                   body="Фото и заметку можно сохранить в истории без диагностического вывода."
                 />
               )}
               <View style={s.capture}>
-                <Text
-                  style={[s.heading, { color: C.brand, textAlign: "center" }]}
-                >
+                <Text style={s.captureTitle}>
                   Один лист{"\n"}крупным планом
                 </Text>
-                <Text style={[s.muted, { textAlign: "center" }]}>
+                <Text style={s.captureHint}>
                   Резкость · равномерный свет · весь лист в кадре
                 </Text>
               </View>
               <Button
                 disabled={busy}
+                loading={busy}
                 label={busy ? "Подготавливаем фото…" : "Открыть камеру"}
                 onPress={() => void pick(true)}
               />
               <Button
+                variant="secondary"
                 disabled={busy}
-                secondary
                 label="Выбрать из галереи"
                 onPress={() => void pick(false)}
               />
               <Button
-                secondary
+                variant="secondary"
                 label="Изменить культуру"
                 onPress={() => navigate("crops")}
               />
-              <Text style={s.caption}>
+              <Meta>
                 Разрешение камеры запрашивается только при съёмке. Из галереи
                 передаётся только выбранный снимок.
-              </Text>
+              </Meta>
             </>
           )}
+
           {screen === "preview" && draft && (
             <>
               <Heading
+                eyebrow="Шаг 3"
                 title="Всё хорошо видно?"
                 body="Проверьте резкость и освещение перед отправкой."
               />
@@ -915,9 +966,9 @@ function AppContent() {
                 style={s.photo}
                 accessibilityLabel="Основной снимок листа"
               />
-              <View style={s.row}>
-                <Text style={s.label}>{crop?.name_ru} · лист</Text>
-                <Text style={s.caption}>Основное фото для одного анализа</Text>
+              <View style={s.rowInline}>
+                <Text style={s.body}>{cropName(knowledge, crop?.id ?? "auto", crop?.name_ru)} · лист</Text>
+                <Text style={s.muted}>Одно фото — один анализ</Text>
               </View>
               <TextInput
                 accessibilityLabel="Заметка к наблюдению"
@@ -927,10 +978,9 @@ function AppContent() {
                 value={draft.notes}
                 onChangeText={(notes) => setDraft({ ...draft, notes })}
                 placeholder="Что вы заметили? Заметка необязательна"
+                placeholderTextColor={C.muted}
               />
-              <Text style={s.caption}>
-                {draft.notes.length}/1000 · запись без привязки к участку
-              </Text>
+              <Meta>{draft.notes.length}/1000 · запись без привязки к участку</Meta>
               <Button
                 label={
                   crop?.can_assess
@@ -940,19 +990,21 @@ function AppContent() {
                 onPress={() => void submit()}
               />
               <Button
-                secondary
+                variant="secondary"
                 label="Переснять фото"
                 onPress={() => navigate("capture")}
               />
-              <Text style={s.caption}>
+              <Meta>
                 Снимок будет загружен на сервер и сохранён в вашей истории. Для
                 отправки нужна сеть.
-              </Text>
+              </Meta>
             </>
           )}
+
           {screen === "progress" && (
             <>
               <Heading
+                eyebrow="Обработка"
                 title={
                   assessment?.status === "running"
                     ? "Рассматриваем снимок"
@@ -961,9 +1013,9 @@ function AppContent() {
                 body="Можно вернуться к истории. Принятая сервером оценка продолжится."
               />
               {image && <Image source={image} style={s.photo} />}
-              <View style={s.notice}>
-                {busy && <ActivityIndicator size="large" color={C.action} />}
-                <Text accessibilityLiveRegion="polite" style={s.title}>
+              <Card style={{ alignItems: "center" }}>
+                {busy && <ActivityIndicator size="large" color={C.brand} />}
+                <Text accessibilityLiveRegion="polite" style={s.progressText}>
                   {assessment
                     ? {
                         queued: "Оценка принята в очередь",
@@ -973,7 +1025,11 @@ function AppContent() {
                       }[assessment.status]
                     : stage}
                 </Text>
-              </View>
+                <Text style={s.muted}>
+                  Первый запуск KZ-модели может занять до минуты: сервер
+                  загружает ансамбль.
+                </Text>
+              </Card>
               {!busy && (
                 <Button
                   label="Продолжить"
@@ -987,230 +1043,59 @@ function AppContent() {
                 />
               )}
               <Button
-                secondary
+                variant="secondary"
                 label="Открыть историю"
                 onPress={() => {
                   navigate("history");
                   void loadHistory();
                 }}
               />
-              <Text style={s.caption}>
+              <Meta>
                 Уход с экрана прекращает ожидание на устройстве. Уже сохранённые
                 записи остаются на сервере.
-              </Text>
+              </Meta>
             </>
           )}
+
           {screen === "result" && (
-            <>
-              {assessment?.status === "failed" ? (
-                <>
-                  <Heading
-                    title="Не удалось обработать снимок"
-                    body={
-                      assessment.error?.message ??
-                      "Техническая ошибка сервиса. Фото сохранено в истории."
-                    }
-                  />
-                  <Notice
-                    warning
-                    title="Это технический сбой"
-                    body="Ошибка обработки ничего не говорит о состоянии растения."
-                  />
-                  {assessment.error?.retryable && (
-                    <Button
-                      label="Создать новую попытку"
-                      onPress={() => void retryFailed()}
-                    />
-                  )}
-                </>
-              ) : assessment?.status === "queued" ||
-                assessment?.status === "running" ? (
-                <>
-                  <Heading title="Оценка ещё выполняется" />
-                  <Button
-                    label="Продолжить ожидание"
-                    onPress={() => {
-                      setScreen("progress");
-                      void resume();
-                    }}
-                  />
-                </>
-              ) : copy && result ? (
-                <>
-                  <View style={[s.pill, { backgroundColor: C.warning }]}>
-                    <Text style={s.caption}>
-                      {result.reason_codes.includes(
-                        "research_model_unvalidated",
-                      )
-                        ? "Исследовательский результат"
-                        : "Предварительный вывод"}
-                    </Text>
-                  </View>
-                  <Heading
-                    title={
-                      result.outcome === "predicted" && result.prediction
-                        ? conditionLabel(result.prediction.condition_id)
-                        : copy.title
-                    }
-                  />
-                  {image && (
-                    <Image
-                      source={image}
-                      style={s.photo}
-                      accessibilityLabel="Сохранённый основной снимок"
-                    />
-                  )}
-                  <Notice warning title="Что сделать дальше" body={copy.body} />
-                  {result.reason_codes.map((code) => (
-                    <Text key={code} style={s.body}>
-                      •{" "}
-                      {reasons[code] ??
-                        "Модель не смогла подтвердить достаточность данных."}
-                    </Text>
-                  ))}
-                  {result.candidates.length > 0 && (
-                    <>
-                      <Text style={s.label}>
-                        {result.outcome === "predicted"
-                          ? "Другие гипотезы модели"
-                          : "Исследовательские гипотезы · не диагноз"}
-                      </Text>
-                      {result.candidates.map((c) => (
-                        <Text key={c.class_id} style={s.muted}>
-                          {conditionLabel(c.condition_id)}
-                        </Text>
-                      ))}
-                    </>
-                  )}
-                  <Text style={s.caption}>
-                    Качество снимка:{" "}
+            <ResultView
+              assessment={assessment}
+              image={image}
+              knowledge={knowledge}
+              busy={busy}
+              feedback={feedback}
+              feedbackSent={feedbackSent}
+              onFeedbackChange={setFeedback}
+              onFeedback={sendFeedback}
+              onNew={start}
+              onHistory={() => {
+                navigate("history");
+                void loadHistory();
+              }}
+              onDelete={() =>
+                Alert.alert(
+                  "Удалить наблюдение?",
+                  "Фото и результаты станут недоступны.",
+                  [
+                    { text: "Отмена" },
                     {
-                      {
-                        passed: "проверки пройдены",
-                        warning: "есть замечания",
-                        unusable: "требуется пересъёмка",
-                        not_assessed: "не оценивалось",
-                      }[result.quality.status]
-                    }
-                    . Проверка качества не гарантирует правильность вывода.
-                  </Text>
-                  <Text selectable style={s.caption}>
-                    Модель: {assessment?.model.version} · политика{" "}
-                    {assessment?.model.decision_policy_version}
-                  </Text>
-                  <Text style={s.label}>Был ли результат полезен?</Text>
-                  {feedbackSent ? (
-                    <Notice
-                      title="Спасибо, отзыв сохранён"
-                      body="Отзыв помогает оценить систему и не меняет результат модели."
-                    />
-                  ) : (
-                    <>
-                      <TextInput
-                        accessibilityLabel="Комментарий к результату"
-                        style={s.input}
-                        value={feedback}
-                        onChangeText={setFeedback}
-                        maxLength={1000}
-                        placeholder="Комментарий об ошибке или результате"
-                      />
-                      <Button
-                        secondary
-                        disabled={busy}
-                        label="Результат полезен"
-                        onPress={() => {
-                          if (!assessment) return;
-                          setBusy(true);
-                          void api
-                            .feedback(assessment.id, {
-                              helpful: true,
-                              suspected_error: false,
-                              note: feedback || null,
-                            })
-                            .then(() => setFeedbackSent(true))
-                            .catch(handleError)
-                            .finally(() => setBusy(false));
-                        }}
-                      />
-                      <Button
-                        secondary
-                        disabled={busy}
-                        label="Сообщить о возможной ошибке"
-                        onPress={() => {
-                          if (!assessment) return;
-                          setBusy(true);
-                          void api
-                            .feedback(assessment.id, {
-                              helpful: null,
-                              suspected_error: true,
-                              note: feedback || null,
-                            })
-                            .then(() => setFeedbackSent(true))
-                            .catch(handleError)
-                            .finally(() => setBusy(false));
-                        }}
-                      />
-                    </>
-                  )}
-                </>
-              ) : (
-                <>
-                  <Heading
-                    title="Наблюдение сохранено"
-                    body="Фото и заметка находятся в вашей истории. Анализ для этой культуры не выполнялся."
-                  />
-                  {image && <Image source={image} style={s.photo} />}
-                </>
-              )}
-              <Button label="Новое наблюдение" onPress={start} />
-              <Button
-                secondary
-                label="К истории"
-                onPress={() => {
-                  navigate("history");
-                  void loadHistory();
-                }}
-              />
-              {(observation || assessment) && (
-                <Button
-                  secondary
-                  label="Удалить наблюдение"
-                  onPress={() =>
-                    Alert.alert(
-                      "Удалить наблюдение?",
-                      "Фото и результаты станут недоступны.",
-                      [
-                        { text: "Отмена" },
-                        {
-                          text: "Удалить",
-                          style: "destructive",
-                          onPress: () => {
-                            const id =
-                              observation?.id ?? assessment!.observation_id;
-                            setBusy(true);
-                            void api
-                              .deleteObservation(id)
-                              .then(() => {
-                                setImage(null);
-                                setObservation(null);
-                                setAssessment(null);
-                                navigate("history");
-                                void loadHistory();
-                              })
-                              .catch(handleError)
-                              .finally(() => setBusy(false));
-                          },
-                        },
-                      ],
-                    )
-                  }
-                />
-              )}
-            </>
+                      text: "Удалить",
+                      style: "destructive",
+                      onPress: removeObservation,
+                    },
+                  ],
+                )
+              }
+              showDelete={Boolean(observation || assessment)}
+              onRetry={() => void retryFailed()}
+              onResume={() => void resume()}
+            />
           )}
+
           {screen === "history" && (
             <>
               <Heading
+                eyebrow="Архив"
                 title="История наблюдений"
                 body="Ваши снимки и предварительные результаты."
               />
@@ -1226,7 +1111,7 @@ function AppContent() {
               )}
               {cursor && (
                 <Button
-                  secondary
+                  variant="secondary"
                   label="Показать ещё"
                   onPress={() => void loadHistory(true)}
                 />
@@ -1234,6 +1119,8 @@ function AppContent() {
               <Button label="Новое наблюдение" onPress={start} />
             </>
           )}
+
+          {screen === "model" && <ModelView api={api} />}
         </ScrollView>
         {primary && (
           <BottomNavigation.Bar
@@ -1242,20 +1129,17 @@ function AppContent() {
               index: screen === "home" ? 0 : screen === "crops" ? 1 : 2,
               routes: [
                 { key: "home", title: "Главная", focusedIcon: "home-outline" },
-                {
-                  key: "crops",
-                  title: "Снять фото",
-                  focusedIcon: "camera-outline",
-                },
+                { key: "crops", title: "Снять фото", focusedIcon: "camera-outline" },
                 { key: "history", title: "История", focusedIcon: "history" },
               ],
             }}
-            onTabPress={({ route }) =>
-              route.key === "crops"
-                ? start()
-                : (navigate(route.key as Screen),
-                  route.key === "history" && void loadHistory())
-            }
+            onTabPress={({ route }) => {
+              if (route.key === "crops") start();
+              else {
+                navigate(route.key as Screen);
+                if (route.key === "history") void loadHistory();
+              }
+            }}
             style={{ backgroundColor: C.surface }}
             activeColor={C.brand}
             inactiveColor={C.muted}
@@ -1265,6 +1149,7 @@ function AppContent() {
     </SafeAreaView>
   );
 }
+
 export default function App() {
   return (
     <SafeAreaProvider>
@@ -1274,94 +1159,110 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
+
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: C.background },
   top: {
     minHeight: 56,
-    paddingHorizontal: 20,
+    paddingHorizontal: 16,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    borderBottomWidth: 2,
+    borderBottomColor: C.text,
   },
-  brand: { fontSize: 14, fontWeight: "600", color: C.brand },
-  account: { padding: 12, minHeight: 48, justifyContent: "center" },
+  brandButton: { minHeight: 48, justifyContent: "center" },
+  brand: { fontSize: 19, fontWeight: "600", color: C.brand, fontFamily: serif },
+  topActions: { flexDirection: "row", alignItems: "center" },
+  topLink: { paddingHorizontal: 8, paddingVertical: 12, minHeight: 48, justifyContent: "center" },
+  topLinkText: { fontSize: 13, color: C.text },
   content: {
-    padding: 20,
-    paddingTop: 12,
+    padding: 16,
+    paddingTop: 14,
     gap: 12,
     width: "100%",
-    maxWidth: 600,
+    maxWidth: 640,
     alignSelf: "center",
     paddingBottom: 32,
   },
-  heading: { fontSize: 28, lineHeight: 34, fontWeight: "700", color: C.text },
-  title: { fontSize: 20, lineHeight: 26, fontWeight: "700", color: C.text },
-  label: { fontSize: 14, lineHeight: 20, fontWeight: "600", color: C.brand },
   body: { fontSize: 15, lineHeight: 22, color: C.text },
-  muted: { fontSize: 15, lineHeight: 22, color: C.muted },
-  caption: { fontSize: 12, lineHeight: 17, color: C.muted },
+  muted: { fontSize: 14, lineHeight: 20, color: C.muted },
   pill: {
     alignSelf: "flex-start",
-    borderRadius: 100,
+    borderRadius: 999,
     backgroundColor: C.tint,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  hero: { backgroundColor: C.brand, borderRadius: 16, padding: 20, gap: 12 },
-  notice: { backgroundColor: C.tint, borderRadius: 16, padding: 16, gap: 12 },
-  row: {
-    minHeight: 82,
-    backgroundColor: C.surface,
-    borderRadius: 16,
-    padding: 16,
-    gap: 4,
-    justifyContent: "center",
-  },
-  button: {
-    backgroundColor: C.action,
-    borderRadius: 16,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    minHeight: 56,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  secondary: {
-    backgroundColor: C.surface,
-    borderWidth: 1,
-    borderColor: C.border,
-  },
-  buttonText: {
-    fontSize: 16,
+  pillText: { fontSize: 12, color: C.brandDark, fontWeight: "600" },
+  hero: { backgroundColor: C.brand, borderRadius: 12, padding: 20, gap: 10 },
+  heroTitle: {
+    fontFamily: serif,
+    fontSize: 27,
+    lineHeight: 32,
     fontWeight: "600",
     color: C.surface,
-    textAlign: "center",
   },
+  heroBody: { fontSize: 15, lineHeight: 22, color: C.surface, opacity: 0.9 },
+  sectionRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 6,
+  },
+  sectionTitle: { fontSize: 15, fontWeight: "700", color: C.text },
+  linkText: { fontSize: 14, color: C.brand, fontWeight: "600" },
+  row: {
+    backgroundColor: C.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.border,
+    padding: 14,
+    gap: 4,
+  },
+  rowTop: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
+  rowTitle: { fontSize: 15, fontWeight: "700", color: C.text, flex: 1 },
+  rowDate: { fontSize: 12, color: C.muted },
+  rowStatus: { fontSize: 13, color: C.muted },
+  rowNote: { fontSize: 13, color: C.muted },
+  rowInline: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   input: {
     backgroundColor: C.surface,
     borderWidth: 1,
     borderColor: C.border,
-    borderRadius: 16,
-    padding: 16,
+    borderRadius: 12,
+    padding: 15,
     fontSize: 15,
     color: C.text,
-    minHeight: 56,
+    minHeight: 52,
   },
   photo: {
     width: "100%",
-    height: 240,
+    height: 300,
     resizeMode: "contain",
     backgroundColor: C.tint,
-    borderRadius: 20,
+    borderRadius: 12,
   },
   capture: {
     borderWidth: 2,
     borderColor: C.border,
     borderStyle: "dashed",
-    borderRadius: 24,
-    padding: 32,
-    minHeight: 250,
+    borderRadius: 16,
+    padding: 30,
+    minHeight: 230,
     justifyContent: "center",
-    gap: 20,
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: C.surface,
   },
+  captureTitle: {
+    fontFamily: serif,
+    fontSize: 27,
+    lineHeight: 32,
+    color: C.brandDark,
+    textAlign: "center",
+  },
+  captureHint: { fontSize: 14, color: C.muted, textAlign: "center" },
+  progressText: { fontSize: 18, fontWeight: "700", color: C.text, textAlign: "center" },
 });
