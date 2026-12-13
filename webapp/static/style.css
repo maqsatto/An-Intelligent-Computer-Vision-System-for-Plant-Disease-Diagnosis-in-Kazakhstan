@@ -149,3 +149,11 @@ dialog { border-color: var(--ink); }
 .samples-title { text-transform: uppercase; letter-spacing: .8px; font-size: 12px; }
 @media (prefers-color-scheme: dark) { .step { color: var(--green); background: none; } .card, dialog { border-color: var(--line); } .top { border-bottom-color: var(--line); } .btn.secondary { border-color: var(--muted); color: var(--ink); } }
 .step { display: inline; }
+
+.geo { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 14px; cursor: pointer; }
+.geo em { color: var(--muted); font-style: normal; }
+.geo input { margin-top: 3px; accent-color: var(--green); }
+#geo-note { display: block; margin-top: 4px; }
+.weather { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.weather-card h3 { font-size: 15px; margin: 0 0 6px; }
+.weather-card p { margin: 0 0 6px; font-size: 14px; }

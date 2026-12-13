@@ -247,6 +247,41 @@ class ContentURL(DTO):
     expires_at: datetime
 
 
+class RiskLocation(DTO):
+    lat: float
+    lon: float
+    precision: float
+
+
+class RiskFacts(DTO):
+    t_mean_48h: float | None = None
+    rh_mean_48h: float | None = None
+    wet_hours_48h: int = 0
+    rain_next_24h_mm: float | None = None
+    wind_max_next_24h_ms: float | None = None
+
+
+class RiskRule(DTO):
+    level: Literal["low", "medium", "high"]
+    temperature_ok: bool
+    humidity_ok: bool
+    why: str | None = None
+    source: str | None = None
+    experimental: bool = True
+
+
+class RiskRead(DTO):
+    source: str
+    fetched_at: datetime
+    location: RiskLocation
+    crop: str | None = None
+    facts: RiskFacts
+    risks: dict[str, RiskRule] = Field(default_factory=dict)
+    spray_ok: bool
+    rules_version: int
+    experimental: bool
+
+
 class FeedbackCreate(DTO):
     helpful: bool | None = None
     suspected_error: bool = False

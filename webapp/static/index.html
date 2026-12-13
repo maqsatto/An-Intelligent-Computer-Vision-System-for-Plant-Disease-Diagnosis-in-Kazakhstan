@@ -51,6 +51,12 @@
           <button class="btn secondary" id="shoot" type="button">Снять на камеру</button>
           <button class="btn primary" id="analyze" type="button" disabled>Определить болезнь</button>
         </div>
+        <label class="geo">
+          <input id="geo" type="checkbox">
+          <span>Учесть погоду в моей точке <em>(необязательно)</em></span>
+        </label>
+        <span class="meta" id="geo-note"></span>
+        <div class="weather" id="weather" hidden></div>
         <h3 class="samples-title">Или попробуйте пример</h3>
         <div class="samples" id="samples" aria-label="Примеры фотографий из тестовой выборки"></div>
         <ul class="tips">

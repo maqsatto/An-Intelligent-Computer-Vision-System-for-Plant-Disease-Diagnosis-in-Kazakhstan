@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/risk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Risk */
+        get: operations["risk_v1_risk_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/register": {
         parameters: {
             query?: never;
@@ -840,6 +857,76 @@ export interface components {
             /** Display Name */
             display_name?: string | null;
         };
+        /** RiskFacts */
+        RiskFacts: {
+            /** T Mean 48H */
+            t_mean_48h?: number | null;
+            /** Rh Mean 48H */
+            rh_mean_48h?: number | null;
+            /**
+             * Wet Hours 48H
+             * @default 0
+             */
+            wet_hours_48h: number;
+            /** Rain Next 24H Mm */
+            rain_next_24h_mm?: number | null;
+            /** Wind Max Next 24H Ms */
+            wind_max_next_24h_ms?: number | null;
+        };
+        /** RiskLocation */
+        RiskLocation: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Precision */
+            precision: number;
+        };
+        /** RiskRead */
+        RiskRead: {
+            /** Source */
+            source: string;
+            /**
+             * Fetched At
+             * Format: date-time
+             */
+            fetched_at: string;
+            location: components["schemas"]["RiskLocation"];
+            /** Crop */
+            crop?: string | null;
+            facts: components["schemas"]["RiskFacts"];
+            /** Risks */
+            risks?: {
+                [key: string]: components["schemas"]["RiskRule"];
+            };
+            /** Spray Ok */
+            spray_ok: boolean;
+            /** Rules Version */
+            rules_version: number;
+            /** Experimental */
+            experimental: boolean;
+        };
+        /** RiskRule */
+        RiskRule: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "low" | "medium" | "high";
+            /** Temperature Ok */
+            temperature_ok: boolean;
+            /** Humidity Ok */
+            humidity_ok: boolean;
+            /** Why */
+            why?: string | null;
+            /** Source */
+            source?: string | null;
+            /**
+             * Experimental
+             * @default true
+             */
+            experimental: boolean;
+        };
         /** TokenRead */
         TokenRead: {
             /** Access Token */
@@ -968,6 +1055,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModelInfoRead"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorRead"];
+                };
+            };
+        };
+    };
+    risk_v1_risk_get: {
+        parameters: {
+            query: {
+                lat: number;
+                lon: number;
+                crop: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskRead"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorRead"];
                 };
             };
             /** @description Service Unavailable */

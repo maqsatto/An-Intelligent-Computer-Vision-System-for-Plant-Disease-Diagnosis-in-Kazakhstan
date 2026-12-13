@@ -11,7 +11,7 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -29,7 +29,17 @@ ERRORS = {
     "too_small": "Изображение слишком маленькое. Нужна фотография от 224 пикселей по короткой стороне.",
     "unknown_crop": "Эта культура пока не поддерживается.",
     "explain_unavailable": "Карта внимания недоступна для этой модели.",
+    "weather_unavailable": "Погодный сервис недоступен. Повторите позже.",
 }
+
+RISK_RULES = KNOWLEDGE.get("risk_rules", {})
+try:
+    from agrovision.weather.rules import validate_rules
+
+    validate_rules(RISK_RULES)
+except (ImportError, ValueError):
+    RISK_RULES = {}
+
 
 classifier: Classifier | None = None
 
@@ -108,7 +118,12 @@ def model_info():
 
 
 @app.post("/api/diagnose")
-async def diagnose(file: UploadFile = File(...), crop: str | None = Form(None)):
+async def diagnose(
+    file: UploadFile = File(...),
+    crop: str | None = Form(None),
+    lat: float | None = Form(None),
+    lon: float | None = Form(None),
+):
     c = get_classifier()
     data = await file.read(MAX_BYTES + 1)
     if len(data) > MAX_BYTES:
@@ -125,6 +140,20 @@ async def diagnose(file: UploadFile = File(...), crop: str | None = Form(None)):
     mismatch = result["crop_mismatch"]
     if mismatch:
         mismatch["crop_name"] = KNOWLEDGE["crops"].get(mismatch["crop"], mismatch["crop"])
+
+    weather_info = None
+    if lat is not None and lon is not None and -90 <= lat <= 90 and -180 <= lon <= 180:
+        from agrovision.weather.client import WeatherUnavailable
+        from agrovision.weather.service import assess
+
+        try:
+            conditions = [x["condition"] for x in top]
+            weather_info = await run_in_threadpool(
+                assess, lat, lon, conditions, RISK_RULES, crop=best["crop"]
+            )
+        except WeatherUnavailable:
+            weather_info = None
+
     return {
         **result,
         "top": top,
@@ -134,8 +163,34 @@ async def diagnose(file: UploadFile = File(...), crop: str | None = Form(None)):
             "actions": info.get("actions", []),
         },
         "crop_mismatch": mismatch,
+        "weather": weather_info,
         "model": {"name": c.manifest["name"], "version": c.manifest["version"]},
     }
+
+
+@app.get("/api/risk")
+async def risk(
+    lat: float = Query(ge=-90, le=90),
+    lon: float = Query(ge=-180, le=180),
+    crop: str = Query("auto", max_length=64),
+):
+    from agrovision.weather.client import WeatherUnavailable
+    from agrovision.weather.service import assess
+
+    c = get_classifier()
+    if crop != "auto" and not any(x.startswith(crop + "__") for x in c.classes):
+        return JSONResponse({"error": "unknown_crop", "message": ERRORS["unknown_crop"]}, status_code=422)
+    conditions = [
+        x.split("__", 1)[1] for x in c.classes if crop == "auto" or x.startswith(crop + "__")
+    ]
+    try:
+        return await run_in_threadpool(
+            assess, lat, lon, conditions, RISK_RULES, crop=None if crop == "auto" else crop
+        )
+    except WeatherUnavailable:
+        return JSONResponse(
+            {"error": "weather_unavailable", "message": ERRORS["weather_unavailable"]}, status_code=503
+        )
 
 
 @app.post("/api/explain")

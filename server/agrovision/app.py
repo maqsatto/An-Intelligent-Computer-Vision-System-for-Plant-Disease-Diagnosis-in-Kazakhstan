@@ -163,6 +163,40 @@ def create_app(settings: Settings | None = None):
         data["crops"] = crops
         return data
 
+    @app.get(
+        "/v1/risk",
+        response_model=S.RiskRead,
+        responses={422: {"model": S.ErrorRead}, 503: {"model": S.ErrorRead}},
+        tags=["weather"],
+    )
+    def risk(
+        lat: Annotated[float, Query(ge=-90, le=90)],
+        lon: Annotated[float, Query(ge=-180, le=180)],
+        crop: Annotated[str, Query(min_length=1, max_length=64)],
+    ):
+        from .catalog.service import active_kz_bundle
+        from .knowledge import load_knowledge
+        from .weather.client import WeatherUnavailable
+        from .weather.rules import validate_rules
+        from .weather.service import assess
+
+        kz = active_kz_bundle(settings)
+        if kz is None:
+            raise APIError(503, "model_unavailable", "Прогноз по погоде доступен вместе с KZ-моделью.")
+        if not kz.supports(crop, "leaf"):
+            raise APIError(422, "unknown_crop", "Для этой культуры прогноз не поддержан.")
+        data = load_knowledge(settings)
+        rules = data.get("risk_rules") or {}
+        try:
+            validate_rules(rules)
+        except ValueError as exc:
+            raise APIError(503, "risk_rules_unavailable", "Правила погодного риска некорректны.") from exc
+        conditions = [label.split("__", 1)[1] for label in kz.classes if label.startswith(crop + "__")]
+        try:
+            return assess(lat, lon, conditions, rules, crop=crop)
+        except WeatherUnavailable as exc:
+            raise APIError(503, "weather_unavailable", "Погодный сервис недоступен. Повторите позже.") from exc
+
     def token_response(account) -> dict:
         from .identity.accounts import issue_token
 

@@ -104,3 +104,80 @@ def test_flat_image_gets_quality_flags(client):
 def test_index_served(client):
     assert client.get("/").status_code == 200
     assert "AgroVision" in client.get("/").text
+
+
+RISK = {
+    "source": "open-meteo",
+    "fetched_at": "2026-12-13T09:00:00+00:00",
+    "location": {"lat": 43.2, "lon": 76.9, "precision": 0.1},
+    "crop": None,
+    "facts": {
+        "t_mean_48h": 18.4,
+        "rh_mean_48h": 72.1,
+        "wet_hours_48h": 6,
+        "rain_next_24h_mm": 0.4,
+        "wind_max_next_24h_ms": 3.8,
+    },
+    "risks": {
+        "late_blight": {
+            "level": "medium",
+            "temperature_ok": True,
+            "humidity_ok": False,
+            "why": "cool and wet",
+            "source": "TODO",
+            "experimental": True,
+        }
+    },
+    "spray_ok": True,
+    "rules_version": 1,
+    "experimental": True,
+}
+
+
+def test_risk_endpoint_returns_weather(client, monkeypatch):
+    from agrovision.weather import service as weather_service
+
+    monkeypatch.setattr(weather_service, "assess", lambda *a, **k: RISK)
+    response = client.get("/api/risk", params={"lat": 43.2, "lon": 76.9, "crop": "auto"})
+    assert response.status_code == 200
+    assert response.json()["spray_ok"] is True
+
+
+def test_risk_endpoint_rejects_unknown_crop(client, monkeypatch):
+    from agrovision.weather import service as weather_service
+
+    monkeypatch.setattr(weather_service, "assess", lambda *a, **k: RISK)
+    response = client.get("/api/risk", params={"lat": 43.2, "lon": 76.9, "crop": "banana"})
+    assert response.status_code == 422
+    assert response.json()["error"] == "unknown_crop"
+
+
+def test_diagnose_attaches_weather_when_coordinates_given(client, monkeypatch):
+    from agrovision.weather import service as weather_service
+
+    monkeypatch.setattr(weather_service, "assess", lambda *a, **k: RISK)
+    response = client.post(
+        "/api/diagnose",
+        data={"lat": "43.2", "lon": "76.9"},
+        files={"file": ("a.png", png((0, 255, 0)), "image/png")},
+    )
+    assert response.status_code == 200
+    assert response.json()["weather"]["source"] == "open-meteo"
+
+
+def test_diagnose_survives_weather_outage(client, monkeypatch):
+    from agrovision.weather import service as weather_service
+    from agrovision.weather.client import WeatherUnavailable
+
+    def unavailable(*args, **kwargs):
+        raise WeatherUnavailable("down")
+
+    monkeypatch.setattr(weather_service, "assess", unavailable)
+    response = client.post(
+        "/api/diagnose",
+        data={"lat": "43.2", "lon": "76.9"},
+        files={"file": ("a.png", png((0, 255, 0)), "image/png")},
+    )
+    assert response.status_code == 200
+    assert response.json()["weather"] is None
+

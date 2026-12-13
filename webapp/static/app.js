@@ -1,6 +1,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
-const state = { crop: "auto", file: null, model: null };
+const state = { crop: "auto", file: null, model: null, geo: null };
+const GEO_KEY = "agrovision.geo";
 
 const QUALITY = {
   blurry: "Фото выглядит размытым — снимите ближе и дождитесь фокуса.",
@@ -41,6 +42,7 @@ async function loadModel() {
     chip.addEventListener("click", () => {
       state.crop = crop.id;
       for (const c of box.children) c.setAttribute("aria-checked", String(c === chip));
+      refreshWeather();
     });
     box.append(chip);
   }
@@ -65,6 +67,116 @@ function showError(message) {
   out.replaceChildren(el("div", { class: "alert bad", role: "alert", text: message }));
 }
 
+function askPosition() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+      () => resolve(null),
+      { timeout: 5000, maximumAge: 600000 }
+    );
+  });
+}
+
+async function fetchRisk() {
+  if (!state.geo) return null;
+  const params = new URLSearchParams({
+    lat: String(state.geo.latitude),
+    lon: String(state.geo.longitude),
+    crop: state.crop,
+  });
+  try {
+    const response = await fetch(`/api/risk?${params}`);
+    if (!response.ok) return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+const RISK_LEVELS = { high: "высокий", medium: "умеренный", low: "низкий" };
+const conditionTitle = (condition) => {
+  for (const crop of state.model?.crops || [])
+    for (const item of crop.conditions) if (item.condition === condition) return item.condition_name;
+  return condition.replace(/_/g, " ");
+};
+
+function weatherBox(weather) {
+  const box = el("div", { class: "weather-card" });
+  box.append(el("h3", { text: "Погода в вашей точке" }));
+  const f = weather.facts || {};
+  const facts = [];
+  if (f.t_mean_48h != null) facts.push(`${f.t_mean_48h} °C за 48 ч`);
+  if (f.rh_mean_48h != null) facts.push(`влажность ${f.rh_mean_48h} %`);
+  if (f.wet_hours_48h != null) facts.push(`${f.wet_hours_48h} ч с RH ≥ 90 %`);
+  if (f.rain_next_24h_mm != null) facts.push(`дождь ${f.rain_next_24h_mm} мм`);
+  if (f.wind_max_next_24h_ms != null) facts.push(`ветер до ${f.wind_max_next_24h_ms} м/с`);
+  box.append(el("p", { class: "muted", text: facts.join(" · ") || "Нет данных о погоде." }));
+  const risks = Object.entries(weather.risks || {});
+  if (!risks.length) {
+    box.append(el("p", { class: "muted", text: "Для этой культуры отдельного погодного правила пока нет." }));
+  }
+  for (const [condition, risk] of risks) {
+    box.append(el("p", { text: `${conditionTitle(condition)}: риск ${RISK_LEVELS[risk.level] || risk.level}.` }));
+    if (risk.why) box.append(el("p", { class: "muted", text: risk.why }));
+  }
+  box.append(el("p", { text: `Окно для обработки: ${weather.spray_ok ? "да" : "нет"}.` }));
+  box.append(
+    el("p", {
+      class: "meta",
+      text: `Источник: ${weather.source || "Open-Meteo"} · ${weather.fetched_at} · ориентировочно, пороги не валидированы`,
+    })
+  );
+  return box;
+}
+
+async function refreshWeather() {
+  const panel = $("weather");
+  if (!panel) return;
+  if (!state.geo) {
+    panel.hidden = true;
+    panel.replaceChildren();
+    return;
+  }
+  const weather = await fetchRisk();
+  panel.replaceChildren();
+  if (!weather) {
+    panel.hidden = true;
+    return;
+  }
+  panel.append(weatherBox(weather));
+  panel.hidden = false;
+}
+
+async function onGeoChange() {
+  const checkbox = $("geo");
+  const note = $("geo-note");
+  if (!checkbox.checked) {
+    state.geo = null;
+    localStorage.setItem(GEO_KEY, "off");
+    note.textContent = "";
+    await refreshWeather();
+    return;
+  }
+  checkbox.disabled = true;
+  note.textContent = "Запрашиваем геопозицию…";
+  const geo = state.geo || (await askPosition());
+  checkbox.disabled = false;
+  if (!geo) {
+    checkbox.checked = false;
+    localStorage.setItem(GEO_KEY, "off");
+    note.textContent = "Доступ к геопозиции не получен — погода не учитывается.";
+    await refreshWeather();
+    return;
+  }
+  state.geo = geo;
+  localStorage.setItem(GEO_KEY, "on");
+  const f = await fetchRisk();
+  note.textContent = f ? "" : "Погодный сервис недоступен — погода не учитывается.";
+  if (!f) state.geo = geo;
+  await refreshWeather();
+}
+
 async function analyze() {
   if (!state.file) return;
   $("analyze").disabled = true;
@@ -74,12 +186,24 @@ async function analyze() {
   const form = new FormData();
   form.append("file", state.file);
   form.append("crop", state.crop);
+  if ($("geo").checked) {
+    if (!state.geo) state.geo = await askPosition();
+    if (state.geo) {
+      form.append("lat", String(state.geo.latitude));
+      form.append("lon", String(state.geo.longitude));
+    } else {
+      $("geo").checked = false;
+      localStorage.setItem(GEO_KEY, "off");
+      $("geo-note").textContent = "Доступ к геопозиции не получен — погода не учитывается.";
+    }
+  }
   try {
     const response = await fetch("/api/diagnose", { method: "POST", body: form });
     const data = await response.json();
     if (!response.ok) throw new Error(data.message || data.detail || "Ошибка анализа");
     render(data);
     await saveHistory(data);
+    await refreshWeather();
   } catch (e) {
     showError(e.message || "Не удалось выполнить анализ. Повторите попытку.");
   } finally {
@@ -159,6 +283,29 @@ function render(d) {
       info.append(el("h3", { text: "Что делать" }), ul);
     }
     out.append(info);
+  }
+  if (d.status !== "unrecognized" && d.weather) {
+    const box = el("div", { class: "info" });
+    const risk = d.weather.risks?.[best.condition];
+    box.append(el("h3", { text: "Погодные условия и риск" }));
+    if (risk) {
+      box.append(
+        el("p", {
+          text: `Риск в вашей точке (${best.condition_name.toLowerCase()}): ${RISK_LEVELS[risk.level] || risk.level}.`,
+        })
+      );
+      if (risk.why) box.append(el("p", { class: "muted", text: risk.why }));
+    } else {
+      box.append(el("p", { class: "muted", text: "Для этого состояния отдельного погодного правила пока нет." }));
+    }
+    box.append(el("p", { text: `Окно для обработки: ${d.weather.spray_ok ? "да" : "нет"}.` }));
+    box.append(
+      el("p", {
+        class: "meta",
+        text: `Источник: ${d.weather.source || "Open-Meteo"} · ориентировочно, пороги не валидированы`,
+      })
+    );
+    out.append(box);
   }
   out.append(el("p", { class: "meta", text: `Модель: ${d.model.name} · ${d.latency_ms} мс · результат ориентировочный` }));
   out.hidden = false;
@@ -285,6 +432,11 @@ $("camera").addEventListener("change", (e) => setFile(e.target.files[0]));
 $("pick").addEventListener("click", () => $("file").click());
 $("shoot").addEventListener("click", () => $("camera").click());
 $("analyze").addEventListener("click", analyze);
+$("geo").addEventListener("change", onGeoChange);
+if (localStorage.getItem(GEO_KEY) === "on") {
+  $("geo").checked = true;
+  $("geo-note").textContent = "Погода будет учтена после разрешения доступа при анализе.";
+}
 $("open-model").addEventListener("click", showModel);
 $("open-history").addEventListener("click", showHistory);
 $("clear-history").addEventListener("click", () => { try { localStorage.removeItem(HKEY); } catch { /* ignore */ } refreshCount(); showHistory(); });

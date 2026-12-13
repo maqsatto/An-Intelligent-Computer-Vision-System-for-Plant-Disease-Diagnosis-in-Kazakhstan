@@ -117,6 +117,82 @@
         }
       }
     },
+    "/v1/risk": {
+      "get": {
+        "tags": [
+          "weather"
+        ],
+        "summary": "Risk",
+        "operationId": "risk_v1_risk_get",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 90,
+              "minimum": -90,
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lon",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 180,
+              "minimum": -180,
+              "title": "Lon"
+            }
+          },
+          {
+            "name": "crop",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "Crop"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRead"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/v1/auth/register": {
       "post": {
         "tags": [
@@ -3067,6 +3143,203 @@
           "password"
         ],
         "title": "RegisterRequest"
+      },
+      "RiskFacts": {
+        "properties": {
+          "t_mean_48h": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T Mean 48H"
+          },
+          "rh_mean_48h": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rh Mean 48H"
+          },
+          "wet_hours_48h": {
+            "type": "integer",
+            "title": "Wet Hours 48H",
+            "default": 0
+          },
+          "rain_next_24h_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rain Next 24H Mm"
+          },
+          "wind_max_next_24h_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wind Max Next 24H Ms"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RiskFacts"
+      },
+      "RiskLocation": {
+        "properties": {
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lon": {
+            "type": "number",
+            "title": "Lon"
+          },
+          "precision": {
+            "type": "number",
+            "title": "Precision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lat",
+          "lon",
+          "precision"
+        ],
+        "title": "RiskLocation"
+      },
+      "RiskRead": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "fetched_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fetched At"
+          },
+          "location": {
+            "$ref": "#/components/schemas/RiskLocation"
+          },
+          "crop": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crop"
+          },
+          "facts": {
+            "$ref": "#/components/schemas/RiskFacts"
+          },
+          "risks": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RiskRule"
+            },
+            "type": "object",
+            "title": "Risks"
+          },
+          "spray_ok": {
+            "type": "boolean",
+            "title": "Spray Ok"
+          },
+          "rules_version": {
+            "type": "integer",
+            "title": "Rules Version"
+          },
+          "experimental": {
+            "type": "boolean",
+            "title": "Experimental"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "fetched_at",
+          "location",
+          "facts",
+          "spray_ok",
+          "rules_version",
+          "experimental"
+        ],
+        "title": "RiskRead"
+      },
+      "RiskRule": {
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "low",
+              "medium",
+              "high"
+            ],
+            "title": "Level"
+          },
+          "temperature_ok": {
+            "type": "boolean",
+            "title": "Temperature Ok"
+          },
+          "humidity_ok": {
+            "type": "boolean",
+            "title": "Humidity Ok"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "experimental": {
+            "type": "boolean",
+            "title": "Experimental",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "level",
+          "temperature_ok",
+          "humidity_ok"
+        ],
+        "title": "RiskRule"
       },
       "TokenRead": {
         "properties": {
