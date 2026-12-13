@@ -73,7 +73,7 @@ Executed on the Windows workstation and the Linux build host (Arch under WSL2, `
 | Flutter tests | `flutter test` | 28 passed |
 | Emulator server mode | Android 36 x86_64 AVD, live API + worker + KZ bundle, gallery photo | login → catalog 9 crops → `potato__late_blight` 94.5 % → attention map → feedback saved (`3` rows) → server history shows `Картофель · 13.12.2026 10:52 · 94.5%` → model card shows version, architecture, thresholds, limitations |
 | Emulator on-device mode | Wi-Fi and mobile data disabled (`Active default network: none`) | bundled `potato.tflite` returned `Фитофтороз картофеля` 99.9 % with the field disclaimer and local history entry `99.9%`; no feedback card (no server assessment) |
-| Release APK | `flutter build apk --release --split-per-abi` | arm64 APK 62,633,052 bytes, SHA256 `ecdd5acc3881889e869e383efd00fdeee4359b36dbc4c7a51c62f600d4cd2021` |
+| Release APK | `flutter build apk --release --split-per-abi` | arm64 APK 62,633,052 bytes, SHA256 `72af681d46adccaeaa2789f5ef1ab079ddfd42fbd56015866428331d19d5048b`; emulator x86_64 APK 65,873,413 bytes, SHA256 `0c76605b6fc856537e313a53bc829c613782aafc53dcfd3b0a90c013f1ee9430` |
 
 Notes and limits:
 
