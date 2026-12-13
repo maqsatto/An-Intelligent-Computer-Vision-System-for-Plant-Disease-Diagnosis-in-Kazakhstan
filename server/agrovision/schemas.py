@@ -264,11 +264,24 @@ class RiskFacts(DTO):
 
 class RiskRule(DTO):
     level: Literal["low", "medium", "high"]
+    current_level: Literal["low", "medium", "high"] | None = None
+    season_pressure: float | None = None
+    favorable_days_7d: int | None = None
+    days_with_data_7d: int | None = None
     temperature_ok: bool
     humidity_ok: bool
     why: str | None = None
     source: str | None = None
     experimental: bool = True
+
+
+class RiskHistory(DTO):
+    days: int = 0
+    rain_7d_mm: float = 0
+    rain_14d_mm: float = 0
+    wet_days_7d: int = 0
+    wet_hours_7d: int = 0
+    mean_t_7d: float | None = None
 
 
 class RiskRead(DTO):
@@ -277,6 +290,7 @@ class RiskRead(DTO):
     location: RiskLocation
     crop: str | None = None
     facts: RiskFacts
+    history: RiskHistory = Field(default_factory=RiskHistory)
     risks: dict[str, RiskRule] = Field(default_factory=dict)
     spray_ok: bool
     rules_version: int

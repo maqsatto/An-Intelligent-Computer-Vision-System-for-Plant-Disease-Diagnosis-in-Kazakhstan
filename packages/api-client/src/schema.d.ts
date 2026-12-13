@@ -879,6 +879,36 @@ export interface components {
             /** Wind Max Next 24H Ms */
             wind_max_next_24h_ms?: number | null;
         };
+        /** RiskHistory */
+        RiskHistory: {
+            /**
+             * Days
+             * @default 0
+             */
+            days: number;
+            /**
+             * Rain 7D Mm
+             * @default 0
+             */
+            rain_7d_mm: number;
+            /**
+             * Rain 14D Mm
+             * @default 0
+             */
+            rain_14d_mm: number;
+            /**
+             * Wet Days 7D
+             * @default 0
+             */
+            wet_days_7d: number;
+            /**
+             * Wet Hours 7D
+             * @default 0
+             */
+            wet_hours_7d: number;
+            /** Mean T 7D */
+            mean_t_7d?: number | null;
+        };
         /** RiskLocation */
         RiskLocation: {
             /** Lat */
@@ -901,6 +931,7 @@ export interface components {
             /** Crop */
             crop?: string | null;
             facts: components["schemas"]["RiskFacts"];
+            history?: components["schemas"]["RiskHistory"];
             /** Risks */
             risks?: {
                 [key: string]: components["schemas"]["RiskRule"];
@@ -919,6 +950,14 @@ export interface components {
              * @enum {string}
              */
             level: "low" | "medium" | "high";
+            /** Current Level */
+            current_level?: ("low" | "medium" | "high") | null;
+            /** Season Pressure */
+            season_pressure?: number | null;
+            /** Favorable Days 7D */
+            favorable_days_7d?: number | null;
+            /** Days With Data 7D */
+            days_with_data_7d?: number | null;
             /** Temperature Ok */
             temperature_ok: boolean;
             /** Humidity Ok */

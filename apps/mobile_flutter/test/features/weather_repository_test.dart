@@ -24,9 +24,21 @@ const _payload = {
     'rain_next_24h_mm': 0.4,
     'wind_max_next_24h_ms': 3.8,
   },
+  'history': {
+    'days': 7,
+    'rain_7d_mm': 12.4,
+    'rain_14d_mm': 20.1,
+    'wet_days_7d': 4,
+    'wet_hours_7d': 31,
+    'mean_t_7d': 17.2,
+  },
   'risks': {
     'late_blight': {
-      'level': 'medium',
+      'level': 'high',
+      'current_level': 'medium',
+      'season_pressure': 0.71,
+      'favorable_days_7d': 5,
+      'days_with_data_7d': 7,
       'temperature_ok': true,
       'humidity_ok': false,
       'why': 'cool and wet',
@@ -51,7 +63,11 @@ void main() {
     expect(risk, isNotNull);
     expect(risk!.facts.temperatureMean, 18.4);
     expect(risk.facts.wetHours, 6);
-    expect(risk.risks['late_blight']!.level, 'medium');
+    expect(risk.risks['late_blight']!.level, 'high');
+    expect(risk.risks['late_blight']!.currentLevel, 'medium');
+    expect(risk.risks['late_blight']!.favorableDays7d, 5);
+    expect(risk.history?.rain7d, 12.4);
+    expect(risk.history?.wetDays7d, 4);
     expect(risk.sprayOk, isTrue);
     expect(risk.point.lat, 43.2);
   });

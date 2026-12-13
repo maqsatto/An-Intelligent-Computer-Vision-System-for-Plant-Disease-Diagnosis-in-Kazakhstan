@@ -3208,6 +3208,49 @@
         "type": "object",
         "title": "RiskFacts"
       },
+      "RiskHistory": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days",
+            "default": 0
+          },
+          "rain_7d_mm": {
+            "type": "number",
+            "title": "Rain 7D Mm",
+            "default": 0
+          },
+          "rain_14d_mm": {
+            "type": "number",
+            "title": "Rain 14D Mm",
+            "default": 0
+          },
+          "wet_days_7d": {
+            "type": "integer",
+            "title": "Wet Days 7D",
+            "default": 0
+          },
+          "wet_hours_7d": {
+            "type": "integer",
+            "title": "Wet Hours 7D",
+            "default": 0
+          },
+          "mean_t_7d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean T 7D"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RiskHistory"
+      },
       "RiskLocation": {
         "properties": {
           "lat": {
@@ -3260,6 +3303,9 @@
           "facts": {
             "$ref": "#/components/schemas/RiskFacts"
           },
+          "history": {
+            "$ref": "#/components/schemas/RiskHistory"
+          },
           "risks": {
             "additionalProperties": {
               "$ref": "#/components/schemas/RiskRule"
@@ -3303,6 +3349,55 @@
               "high"
             ],
             "title": "Level"
+          },
+          "current_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Level"
+          },
+          "season_pressure": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Season Pressure"
+          },
+          "favorable_days_7d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Favorable Days 7D"
+          },
+          "days_with_data_7d": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days With Data 7D"
           },
           "temperature_ok": {
             "type": "boolean",

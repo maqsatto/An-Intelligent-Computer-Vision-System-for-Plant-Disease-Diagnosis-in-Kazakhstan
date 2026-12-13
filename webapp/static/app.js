@@ -112,12 +112,26 @@ function weatherBox(weather) {
   if (f.rain_next_24h_mm != null) facts.push(`дождь ${f.rain_next_24h_mm} мм`);
   if (f.wind_max_next_24h_ms != null) facts.push(`ветер до ${f.wind_max_next_24h_ms} м/с`);
   box.append(el("p", { class: "muted", text: facts.join(" · ") || "Нет данных о погоде." }));
+  const h = weather.history;
+  if (h && h.days) {
+    box.append(
+      el("p", {
+        text: `За ${h.days} дн.: ${h.wet_days_7d} влажных, дождь ${h.rain_7d_mm} мм` +
+          `${h.rain_14d_mm != null ? `, за 14 дн. ${h.rain_14d_mm} мм` : ""}.`,
+      })
+    );
+  }
   const risks = Object.entries(weather.risks || {});
   if (!risks.length) {
     box.append(el("p", { class: "muted", text: "Для этой культуры отдельного погодного правила пока нет." }));
   }
   for (const [condition, risk] of risks) {
-    box.append(el("p", { text: `${conditionTitle(condition)}: риск ${RISK_LEVELS[risk.level] || risk.level}.` }));
+    const season = risk.favorable_days_7d != null
+      ? ` Сейчас: ${RISK_LEVELS[risk.current_level] || risk.current_level}; за неделю ${risk.favorable_days_7d} из ${risk.days_with_data_7d} дней благоприятны.`
+      : "";
+    box.append(
+      el("p", { text: `${conditionTitle(condition)}: риск ${RISK_LEVELS[risk.level] || risk.level}.${season}` })
+    );
     if (risk.why) box.append(el("p", { class: "muted", text: risk.why }));
   }
   box.append(el("p", { text: `Окно для обработки: ${weather.spray_ok ? "да" : "нет"}.` }));
@@ -289,9 +303,12 @@ function render(d) {
     const risk = d.weather.risks?.[best.condition];
     box.append(el("h3", { text: "Погодные условия и риск" }));
     if (risk) {
+      const season = risk.favorable_days_7d != null
+        ? ` Сейчас: ${RISK_LEVELS[risk.current_level] || risk.current_level}; за неделю ${risk.favorable_days_7d} из ${risk.days_with_data_7d} дней благоприятны.`
+        : "";
       box.append(
         el("p", {
-          text: `Риск в вашей точке (${best.condition_name.toLowerCase()}): ${RISK_LEVELS[risk.level] || risk.level}.`,
+          text: `Риск в вашей точке (${best.condition_name.toLowerCase()}): ${RISK_LEVELS[risk.level] || risk.level}.${season}`,
         })
       );
       if (risk.why) box.append(el("p", { class: "muted", text: risk.why }));

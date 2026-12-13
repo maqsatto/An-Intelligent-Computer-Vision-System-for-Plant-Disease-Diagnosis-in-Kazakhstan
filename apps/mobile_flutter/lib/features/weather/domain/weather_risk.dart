@@ -28,23 +28,52 @@ class ConditionRisk {
     required this.level,
     required this.temperatureOk,
     required this.humidityOk,
+    this.currentLevel,
+    this.seasonPressure,
+    this.favorableDays7d,
+    this.daysWithData7d,
     this.why,
     this.source,
   });
 
-  /// `low`, `medium` or `high`.
+  /// `low`, `medium` or `high` — combined current + season.
   final String level;
+  final String? currentLevel;
+  final double? seasonPressure;
+  final int? favorableDays7d;
+  final int? daysWithData7d;
   final bool temperatureOk;
   final bool humidityOk;
   final String? why;
   final String? source;
 
-  String get label => switch (level) {
+  String get label => _levelLabel(level);
+  String get currentLabel => currentLevel == null ? label : _levelLabel(currentLevel!);
+
+  static String _levelLabel(String value) => switch (value) {
         'high' => 'высокий',
         'medium' => 'умеренный',
         'low' => 'низкий',
-        _ => level,
+        _ => value,
       };
+}
+
+class WeatherHistory {
+  const WeatherHistory({
+    required this.days,
+    required this.rain7d,
+    required this.rain14d,
+    required this.wetDays7d,
+    required this.wetHours7d,
+    this.meanTemperature7d,
+  });
+
+  final int days;
+  final double rain7d;
+  final double rain14d;
+  final int wetDays7d;
+  final int wetHours7d;
+  final double? meanTemperature7d;
 }
 
 class WeatherRisk {
@@ -56,12 +85,14 @@ class WeatherRisk {
     required this.risks,
     required this.sprayOk,
     required this.experimental,
+    this.history,
   });
 
   final String source;
   final DateTime fetchedAt;
   final GeoPoint point;
   final WeatherFacts facts;
+  final WeatherHistory? history;
   final Map<String, ConditionRisk> risks;
   final bool sprayOk;
   final bool experimental;

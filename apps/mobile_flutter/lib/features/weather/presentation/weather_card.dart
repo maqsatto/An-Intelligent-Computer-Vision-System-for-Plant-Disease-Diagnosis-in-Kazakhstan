@@ -88,6 +88,15 @@ class _WeatherBody extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(facts.join(' · '), style: theme.textTheme.bodySmall),
+        if (risk.history case final history?)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'За ${history.days} дн.: ${history.wetDays7d} влажных, дождь ${history.rain7d} мм '
+              '(14 дн.: ${history.rain14d} мм).',
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
         const SizedBox(height: 10),
         if (risk.risks.isEmpty)
           Text('Для этой культуры отдельного погодного правила пока нет.', style: theme.textTheme.bodyMedium)
@@ -99,7 +108,8 @@ class _WeatherBody extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${humanCondition(entry.key)}: риск ${entry.value.label}.',
+                    '${humanCondition(entry.key)}: риск ${entry.value.label}.'
+                    '${entry.value.favorableDays7d != null ? ' Сейчас: ${entry.value.currentLabel}; за неделю ${entry.value.favorableDays7d} из ${entry.value.daysWithData7d ?? 7} дней благоприятны.' : ''}',
                     style: theme.textTheme.bodyMedium,
                   ),
                   if (entry.value.why != null)

@@ -15,6 +15,8 @@ API = "https://api.open-meteo.com/v1/forecast"
 HOURLY = "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m"
 TIMEOUT_SECONDS = 6
 TTL_SECONDS = 900
+PAST_DAYS = 14
+FORECAST_DAYS = 2
 
 
 class WeatherUnavailable(RuntimeError):
@@ -54,8 +56,8 @@ def _request(key: tuple[float, float]) -> tuple[dict, int]:
                 "latitude": lat,
                 "longitude": lon,
                 "hourly": HOURLY,
-                "past_days": 2,
-                "forecast_days": 2,
+                "past_days": PAST_DAYS,
+                "forecast_days": FORECAST_DAYS,
                 "wind_speed_unit": "ms",
                 "timezone": "auto",
             },
