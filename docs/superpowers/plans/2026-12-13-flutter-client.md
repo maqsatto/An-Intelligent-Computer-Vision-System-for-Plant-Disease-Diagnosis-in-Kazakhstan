@@ -1,5 +1,11 @@
 # Flutter client — Implementation Plan
 
+> **Execution status (2026-12-13):** tasks 0–8 implemented in `apps/mobile_flutter` (commit
+> `46bd40d`). `flutter analyze` → no issues; `flutter test` → 15 passed; release APK built on
+> `maqsat@desktop-dnugqmp-1`. Task 9's RN removal is deliberately deferred: the parity
+> checklist needs a real phone (camera, offline model, geolocation), which this environment
+> cannot provide; the Expo app stays as a fallback until then.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Ship one Flutter Android client with two explicit diagnosis modes (server KZ model, on-device small model), built on Clean Architecture, replacing `apps/mobile`.

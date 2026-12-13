@@ -1,5 +1,10 @@
 # Weather risk layer — Implementation Plan
 
+> **Execution status (2026-12-13):** implemented and verified. `uv run pytest tests/weather
+> tests/webapp tests/integration/test_risk_api.py -q` → 38 passed; `ruff check` clean; real
+> `GET /api/risk` against Open-Meteo returned facts/risks, and `POST /api/diagnose` with
+> coordinates returned the diagnosis plus the weather block. Commit `2f5ad8b`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add one honest, source-labelled weather→disease-risk layer, served by the main API and reused by the web demo and the Flutter client.
