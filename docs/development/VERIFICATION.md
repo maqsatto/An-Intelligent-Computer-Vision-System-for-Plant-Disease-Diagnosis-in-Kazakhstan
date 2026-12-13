@@ -69,7 +69,7 @@ Executed on the Windows workstation and the Linux build host (Arch under WSL2, `
 | Real weather | `GET /api/risk?lat=43.24&lon=76.95&crop=potato` | Open-Meteo facts: t=-2.8 °C, RH=77.4 %, 15 wet hours, rain 2.3 mm, wind 3.6 m/s; `late_blight` risk `medium` (temperature outside 10-25 °C), `spray_ok=false` | 
 | Real diagnosis plus weather | `POST /api/diagnose` with `webapp/static/samples/potato__late_blight.jpg` and coordinates | `confident`, `potato__late_blight` 94.5 %, weather block attached with the same facts |
 | Flutter analyze | `flutter analyze` (Flutter 3.50.3 / Dart 3.14.3) | No issues found |
-| Flutter tests | `flutter test` | 21 passed |
+| Flutter tests | `flutter test` | 27 passed |
 | Release APK | `flutter build apk --release --split-per-abi` | arm64 APK 62,633,052 bytes, SHA256 `ecdd5acc3881889e869e383efd00fdeee4359b36dbc4c7a51c62f600d4cd2021` |
 
 Notes and limits:

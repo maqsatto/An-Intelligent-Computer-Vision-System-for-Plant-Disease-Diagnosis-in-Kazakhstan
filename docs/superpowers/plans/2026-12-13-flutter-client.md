@@ -2,7 +2,7 @@
 
 > **Execution status (2026-12-13):** tasks 0–8 implemented in `apps/mobile_flutter` (commits
 > `46bd40d`, `1a92170`, plus the model/feedback increment). `flutter analyze` → no issues;
-> `flutter test` → 21 passed; release arm64 APK built on `maqsat@desktop-dnugqmp-1`
+> `flutter test` → 27 passed; release arm64 APK built on `maqsat@desktop-dnugqmp-1`
 > (62,633,052 bytes, sha256 `ecdd5acc…d2021`, `artifacts/android/agrovision-flutter-arm64.apk`).
 > The model card (`GET /v1/model`) and assessment feedback are in the client now. Task 9's RN
 > removal is deliberately deferred: the parity checklist needs a real phone (camera, offline
@@ -103,10 +103,11 @@ Future<void> logout(); Session? cached; }`, `Session { token, expiresIn, account
 
 **Files:** `features/diagnosis/presentation/**`; widget tests.
 
-- [ ] Failing widget tests: candidate ordering, disclaimer present, "не удалось распознать" state,
-  quality warning text.
-- [ ] Implement home (mode switch, crop chips, camera/gallery), result screen, model info screen.
-- [ ] Run, commit `feat(flutter): add home and result screens`.
+- [x] Failing widget tests: candidate ordering, disclaimer present, "не удалось распознать" state,
+  quality warning text. Implemented in `test/features/result_screen_test.dart` (six tests, fake
+  `CatalogController` override, wide test surface so the whole result lays out).
+- [x] Implement home (mode switch, crop chips, camera/gallery), result screen, model info screen.
+- [x] Run, commit `feat(flutter): add home and result screens`.
 
 ### Task 6: History
 
@@ -142,6 +143,6 @@ config), `ModelAssetResolver.available(crop)`; `DiagnosisMode { server, onDevice
 
 ### Task 9: Build and document
 
-- [ ] `flutter build apk --release` on the server; copy the APK to `artifacts/android/`.
-- [ ] Update `README.md`, `docs/development/MOBILE_KZ_RU.md`, remove `apps/mobile` after the parity checklist.
-- [ ] Commit `feat: ship flutter client`.
+- [x] `flutter build apk --release` on the server; copy the APK to `artifacts/android/`.
+- [ ] Update `README.md`, `docs/development/MOBILE_KZ_RU.md` (done), remove `apps/mobile` after the parity checklist.
+- [x] Commit `feat: ship flutter client`.
