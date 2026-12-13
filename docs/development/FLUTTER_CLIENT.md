@@ -4,7 +4,7 @@
 Связанные документы: [WEATHER_RISK.md](WEATHER_RISK.md), [MOBILE_REPORT.md](MOBILE_REPORT.md), [MOBILE_KZ_RU.md](MOBILE_KZ_RU.md).
 
 Реализация: `apps/mobile_flutter/` (см. её README). Проверено на сервере сборки:
-`flutter analyze` без замечаний, `flutter test` — 27 тестов, release-APK собирается
+`flutter analyze` без замечаний, `flutter test` — 28 тестов, release-APK собирается
 (модели TFLite кладутся в `assets/models/` вне Git). Серверный режим проверен дважды:
 контрактными тестами с `MockClient` и живой цепочкой API + worker + KZ-бандл
 (логин → observation → фото → assessment → feedback → история, см. `VERIFICATION.md`).
