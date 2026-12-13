@@ -648,6 +648,12 @@ export interface components {
             conditions: {
                 [key: string]: components["schemas"]["ConditionKnowledge"];
             };
+            /** Risk Rules */
+            risk_rules?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
         };
         /** LoginRequest */
         LoginRequest: {

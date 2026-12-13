@@ -98,6 +98,15 @@ def test_risk_reports_weather_outage(client, monkeypatch):
     assert response.json()["code"] == "weather_unavailable"
 
 
+def test_knowledge_includes_risk_rules(client, monkeypatch):
+    monkeypatch.setattr(catalog_service, "active_kz_bundle", lambda _settings: FakeBundle())
+    response = client.get("/v1/knowledge")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["conditions"]["late_blight"]["name"]
+    assert body["risk_rules"]["late_blight"]["experimental"] is True
+
+
 @pytest.mark.parametrize("params", [{"lat": 91, "lon": 76.9}, {"lat": 43.2, "lon": 181}])
 def test_risk_rejects_out_of_range_coordinates(client, params):
     response = client.get("/v1/risk", params={**params, "crop": "potato"})

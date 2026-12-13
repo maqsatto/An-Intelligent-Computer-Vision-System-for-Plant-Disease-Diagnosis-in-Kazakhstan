@@ -212,6 +212,7 @@ class ConditionKnowledge(DTO):
 class KnowledgeRead(DTO):
     crops: dict[str, str]
     conditions: dict[str, ConditionKnowledge]
+    risk_rules: dict[str, dict] = Field(default_factory=dict)
 
 
 class ModelConditionRead(DTO):
