@@ -20,6 +20,12 @@ class AuthController extends Notifier<Session?> {
     return result;
   }
 
+  Future<Result<Session>> register(String email, String password) async {
+    final result = await ref.read(signInProvider).register(email: email, password: password);
+    if (result case Success<Session>(:final value)) state = value;
+    return result;
+  }
+
   void signOut() {
     ref.read(authRepositoryProvider).logout();
     state = null;

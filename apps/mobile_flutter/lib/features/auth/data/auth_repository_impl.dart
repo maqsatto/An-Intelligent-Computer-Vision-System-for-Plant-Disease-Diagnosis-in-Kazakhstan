@@ -28,6 +28,23 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Result<Session>> register({
+    required String email,
+    required String password,
+    String? displayName,
+  }) async {
+    final result = await guardResult(() async {
+      final json = await _api.postJson('/v1/auth/register', {
+        'email': email,
+        'password': password,
+        'display_name': displayName,
+      });
+      return Session.fromTokenJson(json);
+    });
+    return _remember(result);
+  }
+
+  @override
   Future<Result<Session>> loginWithToken(String token) async {
     final previous = _tokens.value;
     _tokens.value = token.trim();

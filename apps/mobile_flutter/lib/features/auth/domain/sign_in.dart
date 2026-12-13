@@ -11,5 +11,12 @@ class SignIn {
   Future<Result<Session>> withPassword({required String email, required String password}) =>
       _repository.login(email: email, password: password);
 
+  Future<Result<Session>> register({
+    required String email,
+    required String password,
+    String? displayName,
+  }) =>
+      _repository.register(email: email, password: password, displayName: displayName);
+
   Future<Result<Session>> withToken(String token) => _repository.loginWithToken(token);
 }

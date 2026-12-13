@@ -6,6 +6,12 @@ abstract interface class AuthRepository {
 
   Future<Result<Session>> login({required String email, required String password});
 
+  Future<Result<Session>> register({
+    required String email,
+    required String password,
+    String? displayName,
+  });
+
   Future<Result<Session>> loginWithToken(String token);
 
   void logout();

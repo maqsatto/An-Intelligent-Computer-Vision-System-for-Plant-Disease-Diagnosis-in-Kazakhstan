@@ -10,6 +10,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/domain/crop.dart';
 import '../../history/presentation/history_screen.dart';
 import '../../model/presentation/model_screen.dart';
+import '../../settings/presentation/api_origin_dialog.dart';
 import '../../weather/presentation/weather_card.dart';
 import '../../weather/presentation/weather_controller.dart';
 import '../domain/diagnosis.dart';
@@ -42,6 +43,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: AppBar(
         title: const Text('AgroVision KZ'),
         actions: [
+          if (mode == DiagnosisMode.server)
+            IconButton(
+              tooltip: 'Адрес API',
+              onPressed: () => showApiOriginDialog(context),
+              icon: const Icon(Icons.dns_outlined),
+            ),
           if (mode == DiagnosisMode.server)
             IconButton(
               tooltip: 'О модели',

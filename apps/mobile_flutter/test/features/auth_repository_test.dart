@@ -50,6 +50,29 @@ void main() {
     expect(holder.value, isNull);
   });
 
+  test('registration stores the bearer and returns the account', () async {
+    final holder = TokenHolder();
+    final client = MockClient((request) async {
+      expect(request.url.path, '/v1/auth/register');
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      expect(body['email'], 'new@example.kz');
+      expect(body['display_name'], isNull);
+      return jsonRes({
+        'access_token': 'token-2',
+        'expires_in': 3600,
+        'account': {'id': 'acc-3', 'display_name': null},
+      });
+    });
+    final repo = AuthRepositoryImpl(
+      ApiClient(origin: 'http://test', client: client, tokenProvider: () => holder.value),
+      holder,
+    );
+
+    final result = await repo.register(email: 'new@example.kz', password: 'password123');
+    expect(result.valueOrNull?.account.id, 'acc-3');
+    expect(holder.value, 'token-2');
+  });
+
   test('development token is validated through /v1/me and kept', () async {
     final holder = TokenHolder();
     final client = MockClient((request) async {

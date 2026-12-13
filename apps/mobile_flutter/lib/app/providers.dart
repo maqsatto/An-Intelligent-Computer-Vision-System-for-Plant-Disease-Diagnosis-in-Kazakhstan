@@ -1,5 +1,6 @@
 ﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/config/api_origin.dart';
 import '../core/config/app_config.dart';
 import '../core/http/api_client.dart';
 import '../features/auth/data/auth_repository_impl.dart';
@@ -25,11 +26,27 @@ import '../features/settings/domain/settings_repository.dart';
 
 final configProvider = Provider<AppConfig>((ref) => AppConfig.fromEnvironment());
 
+class ApiOriginController extends Notifier<String> {
+  @override
+  String build() =>
+      ref.watch(settingsRepositoryProvider).initialApiOrigin ?? ref.watch(configProvider).apiOrigin;
+
+  Future<bool> setOrigin(String raw) async {
+    final normalized = normalizeApiOrigin(raw);
+    if (normalized == null) return false;
+    state = normalized;
+    await ref.read(settingsRepositoryProvider).saveApiOrigin(normalized);
+    return true;
+  }
+}
+
+final apiOriginProvider = NotifierProvider<ApiOriginController, String>(ApiOriginController.new);
+
 final tokenHolderProvider = Provider<TokenHolder>((ref) => TokenHolder());
 
 final apiClientProvider = Provider<ApiClient>(
   (ref) => ApiClient(
-    origin: ref.watch(configProvider).apiOrigin,
+    origin: ref.watch(apiOriginProvider),
     tokenProvider: () => ref.watch(tokenHolderProvider).value,
   ),
 );

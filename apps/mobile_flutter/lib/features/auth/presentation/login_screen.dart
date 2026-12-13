@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/error/result.dart';
 import '../../diagnosis/domain/diagnosis.dart';
+import '../../settings/presentation/api_origin_dialog.dart';
 import 'auth_controller.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -18,6 +19,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _password = TextEditingController();
   final _token = TextEditingController();
   bool _busy = false;
+  bool _registerMode = false;
   String? _error;
 
   @override
@@ -51,10 +53,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _signIn() => _run(
-        () => ref.read(authControllerProvider.notifier).signInWithPassword(
-              _email.text.trim(),
-              _password.text,
-            ),
+        () => _registerMode
+            ? ref.read(authControllerProvider.notifier).register(
+                  _email.text.trim(),
+                  _password.text,
+                )
+            : ref.read(authControllerProvider.notifier).signInWithPassword(
+                  _email.text.trim(),
+                  _password.text,
+                ),
       );
 
   Future<void> _signInWithToken() =>
@@ -98,7 +105,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     onPressed: _busy || _email.text.trim().isEmpty ? null : _signIn,
                     child: _busy
                         ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('Войти'),
+                        : Text(_registerMode ? 'Зарегистрироваться' : 'Войти'),
+                  ),
+                  const SizedBox(height: 4),
+                  TextButton(
+                    onPressed: _busy ? null : () => setState(() => _registerMode = !_registerMode),
+                    child: Text(_registerMode ? 'У меня уже есть аккаунт' : 'Создать аккаунт'),
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 12),
@@ -137,6 +149,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ? null
                         : () => ref.read(modeControllerProvider.notifier).select(DiagnosisMode.onDevice),
                     child: const Text('Продолжить без аккаунта — локальная модель'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: _busy ? null : () => showApiOriginDialog(context),
+                    icon: const Icon(Icons.dns_outlined),
+                    label: Text('Адрес API: ${ref.watch(apiOriginProvider)}'),
                   ),
                 ],
               ),
