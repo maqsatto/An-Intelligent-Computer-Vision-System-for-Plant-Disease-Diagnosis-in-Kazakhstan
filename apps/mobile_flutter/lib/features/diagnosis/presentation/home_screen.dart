@@ -51,7 +51,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               icon: const Icon(Icons.info_outline),
             ),
           IconButton(
-            tooltip: 'Рстория',
+            tooltip: 'История',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const HistoryScreen()),
             ),

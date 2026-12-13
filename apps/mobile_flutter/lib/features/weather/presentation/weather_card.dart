@@ -1,9 +1,9 @@
-﻿import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../app/providers.dart';
 import '../../diagnosis/domain/diagnosis.dart';
 import '../../diagnosis/presentation/widgets.dart';
-import '../../../app/providers.dart';
 import '../domain/weather_risk.dart';
 import 'weather_controller.dart';
 
@@ -32,9 +32,9 @@ class WeatherCard extends ConsumerWidget {
           children: [
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('РЈС‡РµСЃС‚СЊ РїРѕРіРѕРґСѓ РІ РјРѕРµР№ С‚РѕС‡РєРµ'),
+              title: const Text('Учесть погоду в моей точке'),
               subtitle: const Text(
-                'РќРµРѕР±СЏР·Р°С‚РµР»СЊРЅРѕ. РљРѕРѕСЂРґРёРЅР°С‚С‹ РѕРєСЂСѓРіР»СЏСЋС‚СЃСЏ РґРѕ ~10 РєРј Рё РЅРµ СЃРѕС…СЂР°РЅСЏСЋС‚СЃСЏ.',
+                'Необязательно. Координаты округляются до ~10 км и не сохраняются.',
                 style: TextStyle(fontSize: 12),
               ),
               value: enabled,
@@ -51,12 +51,12 @@ class WeatherCard extends ConsumerWidget {
               weather.when(
                 loading: () => const LinearProgressIndicator(),
                 error: (_, _) => Text(
-                  'РџРѕРіРѕРґРЅС‹Р№ СЃРµСЂРІРёСЃ РЅРµРґРѕСЃС‚СѓРїРµРЅ вЂ” РїСЂРѕРіРЅРѕР· РЅРµ РїРѕРєР°Р·Р°РЅ. Р”РёР°РіРЅРѕСЃС‚РёРєР° СЂР°Р±РѕС‚Р°РµС‚.',
+                  'Погодный сервис недоступен — прогноз не показан. Диагностика работает.',
                   style: theme.textTheme.bodySmall,
                 ),
                 data: (risk) => risk == null
                     ? Text(
-                        'Р“РµРѕРїРѕР·РёС†РёСЏ РЅРµРґРѕСЃС‚СѓРїРЅР°. Р Р°Р·СЂРµС€РёС‚Рµ РґРѕСЃС‚СѓРї РІ РЅР°СЃС‚СЂРѕР№РєР°С… С‚РµР»РµС„РѕРЅР°.',
+                        'Геопозиция недоступна. Разрешите доступ в настройках телефона.',
                         style: theme.textTheme.bodySmall,
                       )
                     : _WeatherBody(risk: risk),
@@ -77,20 +77,20 @@ class _WeatherBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final facts = <String>[
-      if (risk.facts.temperatureMean != null) '${risk.facts.temperatureMean} В°C Р·Р° 48 С‡',
-      if (risk.facts.humidityMean != null) 'РІР»Р°Р¶РЅРѕСЃС‚СЊ ${risk.facts.humidityMean} %',
-      '${risk.facts.wetHours} С‡ СЃ RH в‰Ґ 90 %',
-      if (risk.facts.rainNext24h != null) 'РґРѕР¶РґСЊ ${risk.facts.rainNext24h} РјРј',
-      if (risk.facts.windMaxNext24h != null) 'РІРµС‚РµСЂ РґРѕ ${risk.facts.windMaxNext24h} Рј/СЃ',
+      if (risk.facts.temperatureMean != null) '${risk.facts.temperatureMean} °C за 48 ч',
+      if (risk.facts.humidityMean != null) 'влажность ${risk.facts.humidityMean} %',
+      '${risk.facts.wetHours} ч с RH ≥ 90 %',
+      if (risk.facts.rainNext24h != null) 'дождь ${risk.facts.rainNext24h} мм',
+      if (risk.facts.windMaxNext24h != null) 'ветер до ${risk.facts.windMaxNext24h} м/с',
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(facts.join(' В· '), style: theme.textTheme.bodySmall),
+        Text(facts.join(' · '), style: theme.textTheme.bodySmall),
         const SizedBox(height: 10),
         if (risk.risks.isEmpty)
-          Text('Р”Р»СЏ СЌС‚РѕР№ РєСѓР»СЊС‚СѓСЂС‹ РѕС‚РґРµР»СЊРЅРѕРіРѕ РїРѕРіРѕРґРЅРѕРіРѕ РїСЂР°РІРёР»Р° РїРѕРєР° РЅРµС‚.', style: theme.textTheme.bodyMedium)
+          Text('Для этой культуры отдельного погодного правила пока нет.', style: theme.textTheme.bodyMedium)
         else
           for (final entry in risk.risks.entries.take(4))
             Padding(
@@ -99,7 +99,7 @@ class _WeatherBody extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${humanCondition(entry.key)}: СЂРёСЃРє ${entry.value.label}.',
+                    '${humanCondition(entry.key)}: риск ${entry.value.label}.',
                     style: theme.textTheme.bodyMedium,
                   ),
                   if (entry.value.why != null)
@@ -107,10 +107,10 @@ class _WeatherBody extends StatelessWidget {
                 ],
               ),
             ),
-        Text('РћРєРЅРѕ РґР»СЏ РѕР±СЂР°Р±РѕС‚РєРё: ${risk.sprayOk ? 'РґР°' : 'РЅРµС‚'}.', style: theme.textTheme.bodyMedium),
+        Text('Окно для обработки: ${risk.sprayOk ? 'да' : 'нет'}.', style: theme.textTheme.bodyMedium),
         const SizedBox(height: 6),
         Text(
-          'Рсточник: ${risk.source} · ${risk.fetchedAt.toLocal()} · '
+          'Источник: ${risk.source} · ${risk.fetchedAt.toLocal()} · '
           'ориентировочно, пороги не валидированы',
           style: theme.textTheme.bodySmall,
         ),

@@ -27,7 +27,7 @@ class HistoryScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          mode == DiagnosisMode.server ? 'РСЃС‚РѕСЂРёСЏ (СЃРµСЂРІРµСЂ)' : 'Рстория (телефон)',
+          mode == DiagnosisMode.server ? 'История (сервер)' : 'История (телефон)',
         ),
       ),
       body: history.when(
