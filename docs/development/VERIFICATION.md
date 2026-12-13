@@ -68,11 +68,14 @@ Executed on the Windows workstation and the Linux build host (Arch under WSL2, `
 | Python lint | `ruff check server tests webapp` | All checks passed |
 | Real weather | `GET /api/risk?lat=43.24&lon=76.95&crop=potato` | Open-Meteo facts: t=-2.8 °C, RH=77.4 %, 15 wet hours, rain 2.3 mm, wind 3.6 m/s; `late_blight` risk `medium` (temperature outside 10-25 °C), `spray_ok=false` | 
 | Real diagnosis plus weather | `POST /api/diagnose` with `webapp/static/samples/potato__late_blight.jpg` and coordinates | `confident`, `potato__late_blight` 94.5 %, weather block attached with the same facts |
+| Live server-mode chain | `scripts`-style smoke script (`live_e2e.py`) against API + worker + KZ bundle on `127.0.0.1:8010` | auth ok; catalog 9 crops, potato assessable; observation created; photo `ready` (98,919 bytes); assessment `completed` by the worker; `potato__late_blight` score 0.9453; feedback saved; history contains the observation; `/v1/model` returns 8 crops |
 | Flutter analyze | `flutter analyze` (Flutter 3.50.3 / Dart 3.14.3) | No issues found |
 | Flutter tests | `flutter test` | 27 passed |
 | Release APK | `flutter build apk --release --split-per-abi` | arm64 APK 62,633,052 bytes, SHA256 `ecdd5acc3881889e869e383efd00fdeee4359b36dbc4c7a51c62f600d4cd2021` |
 
 Notes and limits:
+
+- The live chain used a **disposable PostgreSQL 17 cluster** (`initdb`, trust auth, port 55432, data directory under the temporary folder); the system cluster on port 5432 was not touched. Migrations reached `20261129_kz_crops`. The API and the durable worker ran locally, and the worker log recorded `claimed`/`completed` for both runs. After verification the API, the worker and the disposable cluster were stopped. This is local Windows execution, not hosted CI and not a phone.
 
 - The APK embeds `http://10.0.2.2:8000` for the Android emulator; rebuild with the computer's LAN origin for a phone. The universal APK is 112.3 MB; the arm64 split is 62.6 MB because the six TFLite models are bundled for offline mode.
 - `tflite_flutter` needed its Kotlin target pinned to 11 to match its Java target, and AGP lint crashes on this JDK, so `checkReleaseBuilds` is off in the app module. Both workarounds are commented in the Gradle files; `flutter analyze` and the Dart tests remain the source-level gate.

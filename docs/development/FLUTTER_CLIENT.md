@@ -5,8 +5,10 @@
 
 Реализация: `apps/mobile_flutter/` (см. её README). Проверено на сервере сборки:
 `flutter analyze` без замечаний, `flutter test` — 27 тестов, release-APK собирается
-(модели TFLite кладутся в `assets/models/` вне Git). Онлайн-режим проверен тестами
-репозитория с `MockClient`; сквозная проверка с живым API и камерой — на телефоне.
+(модели TFLite кладутся в `assets/models/` вне Git). Серверный режим проверен дважды:
+контрактными тестами с `MockClient` и живой цепочкой API + worker + KZ-бандл
+(логин → observation → фото → assessment → feedback → история, см. `VERIFICATION.md`).
+Камера и офлайн-модель на телефоне ещё не проверялись.
 
 ## Зачем
 

@@ -4,9 +4,11 @@
 > `46bd40d`, `1a92170`, plus the model/feedback increment). `flutter analyze` → no issues;
 > `flutter test` → 27 passed; release arm64 APK built on `maqsat@desktop-dnugqmp-1`
 > (62,633,052 bytes, sha256 `ecdd5acc…d2021`, `artifacts/android/agrovision-flutter-arm64.apk`).
-> The model card (`GET /v1/model`) and assessment feedback are in the client now. Task 9's RN
-> removal is deliberately deferred: the parity checklist needs a real phone (camera, offline
-> model, geolocation), which this environment cannot provide; the Expo app stays as a fallback
+> The model card (`GET /v1/model`) and assessment feedback are in the client now. The server
+> mode was also exercised against a live API + worker + KZ bundle (auth → observation → photo →
+> assessment → feedback → history), recorded in `VERIFICATION.md`. Task 9's RN removal is
+> deliberately deferred: the parity checklist needs a real phone (camera, offline model,
+> geolocation), which this environment cannot provide; the Expo app stays as a fallback
 > until then.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
