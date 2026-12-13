@@ -63,6 +63,7 @@ class Diagnosis {
     this.advice,
     this.attentionImage,
     this.message,
+    this.assessmentId,
   });
 
   final DiagnosisStatus status;
@@ -73,6 +74,9 @@ class Diagnosis {
   final ConditionInfo? advice;
   final String? attentionImage;
   final String? message;
+
+  /// Server assessment id; null for the on-device mode (no server record).
+  final String? assessmentId;
 
   Candidate? get best => candidates.isEmpty ? null : candidates.first;
   bool get hasResult => candidates.isNotEmpty;

@@ -175,6 +175,7 @@ class ServerDiagnosisRepository implements DiagnosisRepository {
             ),
       advice: info,
       attentionImage: result['attention_image'] as String?,
+      assessmentId: assessment['id'] as String?,
       provenance: Provenance(
         mode: DiagnosisMode.server,
         modelName: (assessment['model'] as Map<String, dynamic>?)?['version'] as String? ?? 'kz',

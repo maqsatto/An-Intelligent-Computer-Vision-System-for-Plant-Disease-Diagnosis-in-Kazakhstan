@@ -12,11 +12,15 @@ import '../features/catalog/domain/crop.dart';
 import '../features/catalog/domain/load_catalog.dart';
 import '../features/diagnosis/data/ondevice/ondevice_diagnosis_repository.dart';
 import '../features/diagnosis/data/server/server_diagnosis_repository.dart';
+import '../features/diagnosis/data/server/server_feedback_repository.dart';
 import '../features/diagnosis/domain/diagnose_leaf.dart';
 import '../features/diagnosis/domain/diagnosis.dart';
+import '../features/diagnosis/domain/feedback_repository.dart';
 import '../features/history/data/local_history_store.dart';
-import '../features/history/domain/history_repository.dart';
 import '../features/history/data/server_history_repository.dart';
+import '../features/history/domain/history_repository.dart';
+import '../features/model/data/server_model_repository.dart';
+import '../features/model/domain/model_repository.dart';
 import '../features/settings/domain/settings_repository.dart';
 
 final configProvider = Provider<AppConfig>((ref) => AppConfig.fromEnvironment());
@@ -127,6 +131,14 @@ final diagnoseLeafProvider = Provider<DiagnoseLeaf>(
       ref.watch(bundledConditionsProvider),
     ),
   ),
+);
+
+final modelRepositoryProvider = Provider<ModelRepository>(
+  (ref) => ServerModelRepository(ref.watch(apiClientProvider)),
+);
+
+final feedbackRepositoryProvider = Provider<FeedbackRepository>(
+  (ref) => ServerFeedbackRepository(ref.watch(apiClientProvider)),
 );
 
 final localHistoryStoreProvider = Provider<LocalHistoryStore>(

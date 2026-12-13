@@ -8,10 +8,11 @@ import '../../../app/providers.dart';
 import '../../../core/error/failure.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/domain/crop.dart';
+import '../../history/presentation/history_screen.dart';
+import '../../model/presentation/model_screen.dart';
 import '../../weather/presentation/weather_card.dart';
 import '../../weather/presentation/weather_controller.dart';
 import '../domain/diagnosis.dart';
-import '../../history/presentation/history_screen.dart';
 import 'result_screen.dart';
 import 'widgets.dart';
 
@@ -41,6 +42,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       appBar: AppBar(
         title: const Text('AgroVision KZ'),
         actions: [
+          if (mode == DiagnosisMode.server)
+            IconButton(
+              tooltip: 'О модели',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const ModelScreen()),
+              ),
+              icon: const Icon(Icons.info_outline),
+            ),
           IconButton(
             tooltip: 'Рстория',
             onPressed: () => Navigator.of(context).push(

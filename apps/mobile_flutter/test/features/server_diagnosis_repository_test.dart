@@ -94,6 +94,7 @@ void main() {
     expect(diagnosis.best!.conditionId, 'late_blight');
     expect(diagnosis.best!.probability, closeTo(0.91, 0.0001));
     expect(diagnosis.qualityFlags, ['dark']);
+    expect(diagnosis.assessmentId, 'a-1');
     expect(paths, [
       'POST /v1/observations',
       'POST /v1/observations/o-1/photos',

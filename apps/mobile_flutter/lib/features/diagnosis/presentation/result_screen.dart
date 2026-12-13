@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../domain/diagnosis.dart';
+import 'feedback_card.dart';
 import 'widgets.dart';
 
 class ResultScreen extends ConsumerWidget {
@@ -123,6 +124,10 @@ class ResultScreen extends ConsumerWidget {
           const SizedBox(height: 20),
           Text(diagnosis.provenance.modelLabel, style: theme.textTheme.bodySmall),
           const SizedBox(height: 8),
+          if (diagnosis.assessmentId != null) ...[
+            const SizedBox(height: 8),
+            FeedbackCard(assessmentId: diagnosis.assessmentId!),
+          ],
           Text(
             diagnosis.provenance.mode == DiagnosisMode.onDevice
                 ? 'Модель обучена на лабораторных фотографиях PlantVillage; в поле её точность ниже, '
