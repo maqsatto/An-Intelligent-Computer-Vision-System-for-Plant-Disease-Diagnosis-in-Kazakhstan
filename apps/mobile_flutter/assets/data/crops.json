@@ -1,0 +1,157 @@
+{
+  "version": 1,
+  "input_size": 224,
+  "confidence_threshold": 0.6,
+  "crops": [
+    {
+      "id": "tomato",
+      "name": "Томат",
+      "emoji": "🍅",
+      "classes": [
+        {
+          "id": "tomato_bacterial_spot",
+          "folder": "Tomato___Bacterial_spot"
+        },
+        {
+          "id": "tomato_early_blight",
+          "folder": "Tomato___Early_blight"
+        },
+        {
+          "id": "tomato_late_blight",
+          "folder": "Tomato___Late_blight"
+        },
+        {
+          "id": "tomato_leaf_mold",
+          "folder": "Tomato___Leaf_Mold"
+        },
+        {
+          "id": "tomato_septoria_leaf_spot",
+          "folder": "Tomato___Septoria_leaf_spot"
+        },
+        {
+          "id": "tomato_spider_mites",
+          "folder": "Tomato___Spider_mites Two-spotted_spider_mite"
+        },
+        {
+          "id": "tomato_target_spot",
+          "folder": "Tomato___Target_Spot"
+        },
+        {
+          "id": "tomato_yellow_leaf_curl_virus",
+          "folder": "Tomato___Tomato_Yellow_Leaf_Curl_Virus"
+        },
+        {
+          "id": "tomato_mosaic_virus",
+          "folder": "Tomato___Tomato_mosaic_virus"
+        },
+        {
+          "id": "tomato_healthy",
+          "folder": "Tomato___healthy"
+        }
+      ]
+    },
+    {
+      "id": "potato",
+      "name": "Картофель",
+      "emoji": "🥔",
+      "classes": [
+        {
+          "id": "potato_early_blight",
+          "folder": "Potato___Early_blight"
+        },
+        {
+          "id": "potato_late_blight",
+          "folder": "Potato___Late_blight"
+        },
+        {
+          "id": "potato_healthy",
+          "folder": "Potato___healthy"
+        }
+      ]
+    },
+    {
+      "id": "apple",
+      "name": "Яблоня",
+      "emoji": "🍎",
+      "classes": [
+        {
+          "id": "apple_scab",
+          "folder": "Apple___Apple_scab"
+        },
+        {
+          "id": "apple_black_rot",
+          "folder": "Apple___Black_rot"
+        },
+        {
+          "id": "apple_cedar_rust",
+          "folder": "Apple___Cedar_apple_rust"
+        },
+        {
+          "id": "apple_healthy",
+          "folder": "Apple___healthy"
+        }
+      ]
+    },
+    {
+      "id": "cherry",
+      "name": "Вишня",
+      "emoji": "🍒",
+      "classes": [
+        {
+          "id": "cherry_powdery_mildew",
+          "folder": "Cherry_(including_sour)___Powdery_mildew"
+        },
+        {
+          "id": "cherry_healthy",
+          "folder": "Cherry_(including_sour)___healthy"
+        }
+      ]
+    },
+    {
+      "id": "corn",
+      "name": "Кукуруза",
+      "emoji": "🌽",
+      "classes": [
+        {
+          "id": "corn_cercospora_leaf_spot",
+          "folder": "Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot"
+        },
+        {
+          "id": "corn_common_rust",
+          "folder": "Corn_(maize)___Common_rust_"
+        },
+        {
+          "id": "corn_northern_leaf_blight",
+          "folder": "Corn_(maize)___Northern_Leaf_Blight"
+        },
+        {
+          "id": "corn_healthy",
+          "folder": "Corn_(maize)___healthy"
+        }
+      ]
+    },
+    {
+      "id": "grape",
+      "name": "Виноград",
+      "emoji": "🍇",
+      "classes": [
+        {
+          "id": "grape_black_rot",
+          "folder": "Grape___Black_rot"
+        },
+        {
+          "id": "grape_esca",
+          "folder": "Grape___Esca_(Black_Measles)"
+        },
+        {
+          "id": "grape_leaf_blight",
+          "folder": "Grape___Leaf_blight_(Isariopsis_Leaf_Spot)"
+        },
+        {
+          "id": "grape_healthy",
+          "folder": "Grape___healthy"
+        }
+      ]
+    }
+  ]
+}

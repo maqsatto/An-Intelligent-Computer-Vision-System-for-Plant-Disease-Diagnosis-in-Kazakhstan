@@ -33,6 +33,14 @@ Training, model comparison (9 backbones) and honest limits (lab vs. field accura
 
 ## Native Android KZ mode
 
+The Flutter client in `apps/mobile_flutter` is the new Android app: one APK with two
+explicit modes — the server KZ ensemble (8 crops, account, server history) and an
+on-device TFLite model (6 crops, no account, device history). Structure, run
+instructions and the mode contract: [apps/mobile_flutter/README.md](apps/mobile_flutter/README.md).
+
+The Expo client in `apps/mobile` remains until the Flutter client passes the parity
+checklist on a real phone; it is not the target client anymore.
+
 The Android client can use the same eight-crop KZ ensemble as the web demo while
 keeping personal accounts, private photos and owner-scoped history. In a local
 development environment set:

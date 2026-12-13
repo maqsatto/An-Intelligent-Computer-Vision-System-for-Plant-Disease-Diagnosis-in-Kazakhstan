@@ -45,3 +45,20 @@ jobs:
       - run: git diff --exit-code -- packages/api-client/openapi.json packages/api-client/src/schema.d.ts
       - run: pnpm typecheck && pnpm test:mobile
       - run: pnpm --filter @agrovision/mobile exec expo export --platform android --output-dir dist
+
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/mobile_flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test

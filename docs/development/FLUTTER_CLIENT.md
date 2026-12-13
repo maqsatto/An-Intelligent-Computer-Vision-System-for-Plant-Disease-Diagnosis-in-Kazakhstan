@@ -1,7 +1,12 @@
 # Flutter-клиент AgroVision — дизайн
 
-Статус: проект, ожидает утверждения. Дата: 2026-12-13.
+Статус: реализовано (этапы 0–4), ждёт проверки на телефоне. Дата: 2026-12-13.
 Связанные документы: [WEATHER_RISK.md](WEATHER_RISK.md), [MOBILE_REPORT.md](MOBILE_REPORT.md), [MOBILE_KZ_RU.md](MOBILE_KZ_RU.md).
+
+Реализация: `apps/mobile_flutter/` (см. её README). Проверено на сервере сборки:
+`flutter analyze` без замечаний, `flutter test` — 15 тестов, release-APK собирается
+(модели TFLite кладутся в `assets/models/` вне Git). Онлайн-режим проверен тестами
+репозитория с `MockClient`; сквозная проверка с живым API и камерой — на телефоне.
 
 ## Зачем
 
