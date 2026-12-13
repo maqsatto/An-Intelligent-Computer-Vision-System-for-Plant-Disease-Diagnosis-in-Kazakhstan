@@ -12,7 +12,7 @@ const Map<String, String> qualityLabels = {
 
 const Map<String, String> _conditionFallback = {
   'early_blight': 'Возможный альтернариоз',
-  'late_blight': 'Возможный фитофиороз',
+  'late_blight': 'Возможный фитофтороз',
   'stripe_rust': 'Возможная жёлтая ржавчина',
   'septoria_source_label': 'Пятнистость листа',
   'healthy_appearance': 'Предположительно здоровый вид',

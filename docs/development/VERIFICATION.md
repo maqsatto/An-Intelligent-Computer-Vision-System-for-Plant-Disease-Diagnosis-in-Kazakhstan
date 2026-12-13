@@ -57,3 +57,26 @@ The subsequent integrated Python run passed **73 tests**, including 10 evaluatio
 ## Current documentation-consistency verification
 
 On 21 October 2026 (Asia/Aqtau), `uv run pytest -q --tb=short` passed **90 tests in 8.39 s**, followed by `pnpm test:mobile` with **14 passing tests**. This includes protocol consistency and evaluation regressions; it does not execute the planned ResNet18 experiment. The existing Starlette/AnyIO deprecation warning remains. The requirements matrix now links each current acceptance claim to the implemented checks and separates deferred functionality. Earlier test counts above are historical execution snapshots.
+
+## Weather risk and Flutter client (13 December 2026)
+
+Executed on the Windows workstation and the Linux build host (Arch under WSL2, `maqsat@desktop-dnugqmp-1`).
+
+| Layer | Command | Observed result |
+|---|---|---|
+| Weather + web unit tests | `.venv/Scripts/python.exe -m pytest tests/weather tests/webapp tests/integration/test_risk_api.py -q` | 38 passed |
+| Python lint | `ruff check server tests webapp` | All checks passed |
+| Real weather | `GET /api/risk?lat=43.24&lon=76.95&crop=potato` | Open-Meteo facts: t=-2.8 °C, RH=77.4 %, 15 wet hours, rain 2.3 mm, wind 3.6 m/s; `late_blight` risk `medium` (temperature outside 10-25 °C), `spray_ok=false` | 
+| Real diagnosis plus weather | `POST /api/diagnose` with `webapp/static/samples/potato__late_blight.jpg` and coordinates | `confident`, `potato__late_blight` 94.5 %, weather block attached with the same facts |
+| Flutter analyze | `flutter analyze` (Flutter 3.50.3 / Dart 3.14.3) | No issues found |
+| Flutter tests | `flutter test` | 17 passed |
+| Release APK | `flutter build apk --release --split-per-abi` | arm64 APK 62,567,220 bytes, SHA256 `a4f5d8e453475ae4fc6aa2146cf189c7599081559731ba3d0710f3e9de950889` |
+
+Notes and limits:
+
+- The APK embeds `http://10.0.2.2:8000` for the Android emulator; rebuild with the computer's LAN origin for a phone. The universal APK is 112.3 MB; the arm64 split is 62.6 MB because the six TFLite models are bundled for offline mode.
+- `tflite_flutter` needed its Kotlin target pinned to 11 to match its Java target, and AGP lint crashes on this JDK, so `checkReleaseBuilds` is off in the app module. Both workarounds are commented in the Gradle files; `flutter analyze` and the Dart tests remain the source-level gate.
+- No physical phone was available: camera, on-device TFLite inference and geolocation permission flow are implemented and unit-tested, but not device-QA'd. `apps/mobile` stays until that parity checklist passes.
+- The arm64 artifact is at `artifacts/android/agrovision-flutter-arm64.apk` (ignored by Git, like the Expo APK).
+- Weather thresholds remain `experimental: true` with `source: TODO`; the layer is advisory, not a diagnosis or a spray instruction.
+
