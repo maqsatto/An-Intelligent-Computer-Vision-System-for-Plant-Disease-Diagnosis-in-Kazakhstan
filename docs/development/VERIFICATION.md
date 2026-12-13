@@ -70,7 +70,9 @@ Executed on the Windows workstation and the Linux build host (Arch under WSL2, `
 | Real diagnosis plus weather | `POST /api/diagnose` with `webapp/static/samples/potato__late_blight.jpg` and coordinates | `confident`, `potato__late_blight` 94.5 %, weather block attached with the same facts |
 | Live server-mode chain | `scripts`-style smoke script (`live_e2e.py`) against API + worker + KZ bundle on `127.0.0.1:8010` | auth ok; catalog 9 crops, potato assessable; observation created; photo `ready` (98,919 bytes); assessment `completed` by the worker; `potato__late_blight` score 0.9453; feedback saved; history contains the observation; `/v1/model` returns 8 crops |
 | Flutter analyze | `flutter analyze` (Flutter 3.50.3 / Dart 3.14.3) | No issues found |
-| Flutter tests | `flutter test` | 27 passed |
+| Flutter tests | `flutter test` | 28 passed |
+| Emulator server mode | Android 36 x86_64 AVD, live API + worker + KZ bundle, gallery photo | login → catalog 9 crops → `potato__late_blight` 94.5 % → attention map → feedback saved (`3` rows) → server history shows `Картофель · 13.12.2026 10:52 · 94.5%` → model card shows version, architecture, thresholds, limitations |
+| Emulator on-device mode | Wi-Fi and mobile data disabled (`Active default network: none`) | bundled `potato.tflite` returned `Фитофтороз картофеля` 99.9 % with the field disclaimer and local history entry `99.9%`; no feedback card (no server assessment) |
 | Release APK | `flutter build apk --release --split-per-abi` | arm64 APK 62,633,052 bytes, SHA256 `ecdd5acc3881889e869e383efd00fdeee4359b36dbc4c7a51c62f600d4cd2021` |
 
 Notes and limits:
@@ -79,7 +81,7 @@ Notes and limits:
 
 - The APK embeds `http://10.0.2.2:8000` for the Android emulator; rebuild with the computer's LAN origin for a phone. The universal APK is 112.3 MB; the arm64 split is 62.6 MB because the six TFLite models are bundled for offline mode.
 - `tflite_flutter` needed its Kotlin target pinned to 11 to match its Java target, and AGP lint crashes on this JDK, so `checkReleaseBuilds` is off in the app module. Both workarounds are commented in the Gradle files; `flutter analyze` and the Dart tests remain the source-level gate.
-- No physical phone was available: camera, on-device TFLite inference and geolocation permission flow are implemented and unit-tested, but not device-QA'd. `apps/mobile` stays until that parity checklist passes.
-- The arm64 artifact is at `artifacts/android/agrovision-flutter-arm64.apk` (ignored by Git, like the Expo APK).
+- No physical phone was available: camera, on-device TFLite inference and geolocation permission flow are implemented and unit-tested, but not device-QA'd. The headless emulator verified both modes, history, model card and feedback; GPS returned no fix and the camera app was replaced by the gallery picker. `apps/mobile` was removed after this check.
+- The arm64 artifact is at `artifacts/android/agrovision-flutter-arm64.apk` and the emulator artifact at `artifacts/android/agrovision-demo-x86_64.apk` (both ignored by Git).
 - Weather thresholds remain `experimental: true` with `source: TODO`; the layer is advisory, not a diagnosis or a spray instruction.
 

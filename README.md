@@ -38,8 +38,10 @@ explicit modes — the server KZ ensemble (8 crops, account, server history) and
 on-device TFLite model (6 crops, no account, device history). Structure, run
 instructions and the mode contract: [apps/mobile_flutter/README.md](apps/mobile_flutter/README.md).
 
-The Expo client in `apps/mobile` remains until the Flutter client passes the parity
-checklist on a real phone; it is not the target client anymore.
+The Expo client was removed after the Flutter client passed the emulator parity check
+(server mode against a live API+worker+KZ bundle, on-device TFLite with the network
+disabled, server and device history, model card, feedback). Camera hardware and
+GPS were not available in the headless emulator; a phone check remains the last step.
 
 The Android client can use the same eight-crop KZ ensemble as the web demo while
 keeping personal accounts, private photos and owner-scoped history. In a local
@@ -58,23 +60,24 @@ model version. It remains an unvalidated research hypothesis and is not a
 confirmed diagnosis. The KZ bundle is refused in production; model files stay
 outside Git.
 
-The native emulator build is in `artifacts/android/agrovision-demo-x86_64.apk`
-(debug-signed local demonstration). It embeds `http://10.0.2.2:8010`, so start
-the local API on port `8010` or rebuild for another origin. Local HTTP is enabled
-only by the ignored `EXPO_PUBLIC_ALLOW_CLEARTEXT=1` setting. Verification details
-are in the [mobile report](docs/development/MOBILE_REPORT.md); Russian launch
-instructions are in [MOBILE_KZ_RU.md](docs/development/MOBILE_KZ_RU.md).
+The emulator build is in `artifacts/android/agrovision-demo-x86_64.apk` (debug-signed
+local demonstration) and the phone build in `artifacts/android/agrovision-flutter-arm64.apk`.
+They embed `http://10.0.2.2:8010`; rebuild with `--dart-define=AGRO_API_URL=http://<LAN-IP>:8010`
+for a phone. Local HTTP is enabled for the demonstration build only. Verification details
+are in [VERIFICATION.md](docs/development/VERIFICATION.md); Russian launch instructions are
+in [MOBILE_KZ_RU.md](docs/development/MOBILE_KZ_RU.md).
 
 ## Show the MVP
 
 [Краткая инструкция для демонстрации на русском](docs/development/DEMO_RU.md).
 
 1. Start API, PostgreSQL and worker with the commands below.
-2. Use the local Android APK in `artifacts/android/` (build/verification status in [mobile report](docs/development/MOBILE_REPORT.md)), or `pnpm mobile` and a compatible development client.
+2. Install the Android APK from `artifacts/android/` on an emulator or phone; build from `apps/mobile_flutter` when the API origin changes.
 3. Sign in with a personal account or an operator-issued development bearer, choose `Авто` or one of the eight crops, take one leaf photo, preview and send. Upload, queued/running and completed/failed are separate states.
 4. Read the research candidates and limitations, open your history, optionally leave feedback. Feedback never rewrites the prediction or becomes ground truth.
+5. Switch to the local mode to run the small TFLite model on the phone without a network or account.
 
-A phone must reach the computer's API origin on the same network. The local demo APK embeds its API address at build time; rebuilding is necessary when that address changes. Camera/device testing and emulator testing are recorded separately in the report. Unsent drafts are currently in memory; there is **no persistent offline queue or offline inference**.
+A phone must reach the computer's API origin on the same network. The demo APK embeds its API address at build time; rebuilding is necessary when that address changes. The local mode has no persistent upload queue and no offline sync yet; unsent drafts are kept in memory.
 
 ## Local setup
 
@@ -124,9 +127,7 @@ uv run alembic check
 uv run python scripts/export_openapi.py
 pnpm generate:client
 pnpm typecheck
-pnpm test:mobile
-pnpm --filter @agrovision/mobile exec expo install --check
-pnpm --filter @agrovision/mobile exec expo export --platform android --output-dir dist
+cd apps/mobile_flutter && flutter analyze && flutter test
 ```
 
 Tests use a separate local `agrovision_test` database. PostgreSQL role needs permission to create that disposable test database; the local Docker profile provides it. They do not delete the application's `agrovision` database or user photos. CI verifies the same layers and generated-client drift; GPU/data downloads are not required. A passed local run is not a claim that hosted CI or phone QA ran.

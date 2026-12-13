@@ -6,7 +6,7 @@
 
 ## 1. Контекст и компоненты
 
-Клиент — **Android React Native/Expo**. Пользователь входит, выбирает культуру, снимает/выбирает один лист, отправляет фото, получает предварительный результат, открывает свою историю и оставляет отзыв. Несохраненный draft существует в памяти. Web UI, persistent offline queue, on-device inference, farms/fields и экспертная annotation не реализованы.
+Клиент — **Flutter Android** (`apps/mobile_flutter`): серверный режим с KZ-ансамблем и локальный режим с TFLite. Пользователь входит, выбирает культуру, снимает/выбирает один лист, отправляет фото, получает предварительный результат, открывает свою историю и оставляет отзыв. Локальный режим работает без сети и аккаунта. Несохраненный draft существует в памяти. Web UI, persistent offline queue, farms/fields и экспертная annotation не реализованы.
 
 Один Python backend codebase запускается двумя процессами:
 
@@ -20,7 +20,7 @@ PostgreSQL хранит связи, hashes, состояния, jobs и резу
 ## 2. Фактическая структура
 
 ```text
-apps/mobile/                         Android Expo UI, auth, transport, flow и tests
+apps/mobile_flutter/                 Flutter UI, domain/data/presentation, server + on-device modes
 packages/api-client/                 generated OpenAPI types и thin client
 server/agrovision/
   app.py, asgi.py                     HTTP routes и application entrypoint

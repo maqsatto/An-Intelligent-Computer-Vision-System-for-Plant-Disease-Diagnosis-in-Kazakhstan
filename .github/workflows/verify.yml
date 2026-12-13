@@ -43,8 +43,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: uv run python scripts/export_openapi.py && pnpm generate:client
       - run: git diff --exit-code -- packages/api-client/openapi.json packages/api-client/src/schema.d.ts
-      - run: pnpm typecheck && pnpm test:mobile
-      - run: pnpm --filter @agrovision/mobile exec expo export --platform android --output-dir dist
+      - run: pnpm typecheck
 
   flutter:
     runs-on: ubuntu-latest

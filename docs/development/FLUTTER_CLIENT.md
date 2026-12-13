@@ -1,6 +1,6 @@
 # Flutter-клиент AgroVision — дизайн
 
-Статус: реализовано (этапы 0–4), ждёт проверки на телефоне. Дата: 2026-12-13.
+Статус: реализовано (этапы 0–4), проверено на эмуляторе; React Native-клиент удалён. Дата: 2026-12-13.
 Связанные документы: [WEATHER_RISK.md](WEATHER_RISK.md), [MOBILE_REPORT.md](MOBILE_REPORT.md), [MOBILE_KZ_RU.md](MOBILE_KZ_RU.md).
 
 Реализация: `apps/mobile_flutter/` (см. её README). Проверено на сервере сборки:

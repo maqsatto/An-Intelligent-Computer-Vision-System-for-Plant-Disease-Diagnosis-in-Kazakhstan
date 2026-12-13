@@ -6,10 +6,10 @@
 > (62,633,052 bytes, sha256 `ecdd5acc…d2021`, `artifacts/android/agrovision-flutter-arm64.apk`).
 > The model card (`GET /v1/model`) and assessment feedback are in the client now. The server
 > mode was also exercised against a live API + worker + KZ bundle (auth → observation → photo →
-> assessment → feedback → history), recorded in `VERIFICATION.md`. Task 9's RN removal is
-> deliberately deferred: the parity checklist needs a real phone (camera, offline model,
-> geolocation), which this environment cannot provide; the Expo app stays as a fallback
-> until then.
+> assessment → feedback → history), recorded in `VERIFICATION.md`, and on an Android 36 emulator:
+> server result 94.5 %, offline TFLite 99.9 % with the network disabled, server and device
+> history, model card, feedback. `apps/mobile` was removed after that check. Camera hardware and
+> GPS remain unverified because the headless emulator has neither.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -146,5 +146,5 @@ config), `ModelAssetResolver.available(crop)`; `DiagnosisMode { server, onDevice
 ### Task 9: Build and document
 
 - [x] `flutter build apk --release` on the server; copy the APK to `artifacts/android/`.
-- [ ] Update `README.md`, `docs/development/MOBILE_KZ_RU.md` (done), remove `apps/mobile` after the parity checklist.
+- [x] Update `README.md`, `docs/development/MOBILE_KZ_RU.md` (done), remove `apps/mobile` after the parity checklist.
 - [x] Commit `feat: ship flutter client`.

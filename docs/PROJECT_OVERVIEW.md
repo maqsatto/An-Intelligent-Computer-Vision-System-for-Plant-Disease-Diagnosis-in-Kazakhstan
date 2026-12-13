@@ -18,7 +18,7 @@ The planned principal contrast is ResNet18 C1 minus C0 on a completely held-out 
 
 ## Current implemented scope
 
-The Android client uses Expo/React Native and a generated API client. FastAPI and a separate bounded worker share PostgreSQL. An observation contains one primary photograph, and asynchronous assessments use stable request IDs, immutable model pins/results, owner checks and lease fencing. Feedback is stored separately from model output.
+The Android client is a Flutter app (`apps/mobile_flutter`) with two diagnosis modes — a server KZ ensemble and an on-device TFLite model — and a generated API client for the web/contract checks. FastAPI and a separate bounded worker share PostgreSQL. An observation contains one primary photograph, and asynchronous assessments use stable request IDs, immutable model pins/results, owner checks and lease fencing. Feedback is stored separately from model output.
 
 The completed research pilot uses wheat, potato and tomato with nine source-label classes. Its measured internal test covers 153 photographs; the paired comparison with the earlier pilot uses 88 identical test photographs. The research runtime always returns `inconclusive`. These measurements do not validate the proposed ResNet18 experiment or local diagnostic performance.
 

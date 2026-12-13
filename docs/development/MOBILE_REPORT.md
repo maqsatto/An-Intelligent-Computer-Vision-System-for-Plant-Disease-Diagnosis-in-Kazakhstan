@@ -1,5 +1,9 @@
 # Android MVP implementation and verification
 
+> Historical: this report describes the Expo/React Native client that was removed on
+> 13 December 2026. The current Android client is Flutter — see
+> [FLUTTER_CLIENT.md](FLUTTER_CLIENT.md) and [VERIFICATION.md](VERIFICATION.md).
+
 Implemented 2026-10-21 in `apps/mobile`, Expo SDK 55.0.31 / React Native 0.83.10 / React 19.2.0. Native Android app; no web UI. The monorepo dependency graph is pinned in `pnpm-lock.yaml`; pnpm 11.25.0.
 
 ## Scope
