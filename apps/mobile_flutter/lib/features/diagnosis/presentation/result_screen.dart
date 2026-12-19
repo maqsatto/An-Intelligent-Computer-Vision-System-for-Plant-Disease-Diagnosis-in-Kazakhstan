@@ -1,10 +1,12 @@
 ﻿import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/theme.dart';
+import '../../../app/ui.dart';
 import '../domain/diagnosis.dart';
 import 'feedback_card.dart';
 import 'widgets.dart';
@@ -16,127 +18,198 @@ class ResultScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final best = diagnosis.best;
     return Scaffold(
-      appBar: AppBar(title: const Text('Результат')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: [
-          StatusBadge(status: diagnosis.status),
-          const SizedBox(height: 12),
-          Text(conditionTitle(diagnosis), style: theme.textTheme.headlineSmall),
-          if (best != null) ...[
-            const SizedBox(height: 4),
-            Text(cropLabel(ref, best.cropId), style: theme.textTheme.bodyMedium),
-            const SizedBox(height: 12),
-            ProbabilityBar(value: best.probability),
-            const SizedBox(height: 6),
-            Text('Уверенность модели: ${percent(best.probability)}', style: theme.textTheme.bodySmall),
-          ],
-          if (diagnosis.status == DiagnosisStatus.unrecognized) ...[
-            const SizedBox(height: 12),
-            Text(
-              'Попробуйте снять один лист крупнее, при дневном свете, и выберите культуру вручную.',
-              style: theme.textTheme.bodyMedium,
-            ),
-          ],
-          if (diagnosis.cropMismatch case final mismatch?) ...[
-            const SizedBox(height: 12),
-            _Warning(
-              text: 'Фото больше похоже на культуру «${cropLabel(ref, mismatch.cropId)}» '
-                  '(${percent(mismatch.probability)}). Проверьте выбранную культуру.',
-            ),
-          ],
-          if (diagnosis.qualityFlags.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            for (final flag in diagnosis.qualityFlags) _Warning(text: qualityLabels[flag] ?? 'Замечание: $flag'),
-          ],
-          if (diagnosis.candidates.length > 1) ...[
-            const SizedBox(height: 20),
-            Text('Другие варианты', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 8),
-            for (final candidate in diagnosis.candidates.skip(1))
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(child: Text(conditionTitleFor(candidate))),
-                        Text(percent(candidate.probability), style: theme.textTheme.bodySmall),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    ProbabilityBar(value: candidate.probability, color: const Color(0xFFB26A00)),
-                  ],
-                ),
+      body: AppBackground(
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+            children: [
+              Row(
+                children: [
+                  SurfaceIconButton(
+                    icon: Icons.arrow_back_rounded,
+                    tooltip: 'Назад',
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(width: 12),
+                  const Text(
+                    'Результат',
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3),
+                  ),
+                ],
               ),
-          ],
-          if (_attentionBytes(diagnosis.attentionImage) case final bytes?) ...[
-            const SizedBox(height: 20),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Image.memory(bytes, fit: BoxFit.cover),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Красным отмечены области, сильнее всего повлиявшие на результат. '
-              'Это подсказка, а не точная разметка поражения.',
-              style: theme.textTheme.bodySmall,
-            ),
-          ],
-          if (diagnosis.advice case final advice?) ...[
-            const SizedBox(height: 20),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(advice.name, style: theme.textTheme.titleMedium),
-                    if (advice.summary case final summary?) ...[
-                      const SizedBox(height: 8),
-                      Text(summary),
-                    ],
-                    if (advice.symptoms case final symptoms?) ...[
-                      const SizedBox(height: 12),
-                      Text('Признаки', style: theme.textTheme.titleSmall),
-                      const SizedBox(height: 4),
-                      Text(symptoms),
-                    ],
-                    if (advice.actions.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      Text('Что делать', style: theme.textTheme.titleSmall),
-                      const SizedBox(height: 4),
-                      for (final action in advice.actions)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Text('• $action'),
+              const SizedBox(height: 18),
+              StatusBadge(status: diagnosis.status),
+              const SizedBox(height: 10),
+              Text(
+                conditionTitle(diagnosis),
+                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, letterSpacing: -0.8, height: 1.15),
+              ),
+              if (best != null) ...[
+                const SizedBox(height: 4),
+                Text(cropLabel(ref, best.cropId), style: const TextStyle(color: AgroColors.muted, fontSize: 14)),
+                const SizedBox(height: 14),
+                SoftCard(
+                  child: Row(
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            percent(best.probability),
+                            style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -1),
+                          ),
+                          const Text(
+                            'уверенность модели',
+                            style: TextStyle(fontSize: 11.5, color: AgroColors.muted),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(width: 18),
+                      Expanded(
+                        child: Meter(
+                          value: best.probability,
+                          tone: diagnosis.status == DiagnosisStatus.confident ? MeterTone.good : MeterTone.warn,
                         ),
+                      ),
                     ],
-                  ],
+                  ),
                 ),
+              ],
+              if (diagnosis.status == DiagnosisStatus.unrecognized) ...[
+                const SizedBox(height: 12),
+                const Notice(
+                  body: 'Попробуйте снять один лист крупнее, при дневном свете, и выберите культуру вручную.',
+                  tone: NoticeTone.warn,
+                ),
+              ],
+              if (diagnosis.cropMismatch case final mismatch?) ...[
+                const SizedBox(height: 12),
+                Notice(
+                  body: 'Фото больше похоже на культуру «${cropLabel(ref, mismatch.cropId)}» '
+                      '(${percent(mismatch.probability)}). Проверьте выбранную культуру.',
+                  tone: NoticeTone.warn,
+                ),
+              ],
+              for (final flag in diagnosis.qualityFlags) ...[
+                const SizedBox(height: 10),
+                Notice(body: qualityLabels[flag] ?? 'Замечание: $flag', tone: NoticeTone.warn),
+              ],
+              if (diagnosis.candidates.length > 1) ...[
+                const SizedBox(height: 20),
+                const SectionTitle('Другие варианты'),
+                for (final candidate in diagnosis.candidates.skip(1))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: SoftCard(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  conditionTitleFor(candidate),
+                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                              Text(
+                                percent(candidate.probability),
+                                style: const TextStyle(fontWeight: FontWeight.w800),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Meter(value: candidate.probability, tone: MeterTone.warn),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+              if (_attentionBytes(diagnosis.attentionImage) case final bytes?) ...[
+                const SizedBox(height: 18),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Image.memory(bytes, fit: BoxFit.cover),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Красным отмечены области, сильнее всего повлиявшие на результат. '
+                  'Это подсказка, а не точная разметка поражения.',
+                  style: TextStyle(fontSize: 12, color: AgroColors.muted, height: 1.4),
+                ),
+              ],
+              if (diagnosis.advice case final advice?) ...[
+                const SizedBox(height: 20),
+                SoftCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        advice.name,
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.3),
+                      ),
+                      if (advice.summary case final summary?) ...[
+                        const SizedBox(height: 8),
+                        Text(summary, style: const TextStyle(height: 1.4)),
+                      ],
+                      if (advice.symptoms case final symptoms?) ...[
+                        const SizedBox(height: 14),
+                        const SectionTitle('Признаки'),
+                        Text(symptoms, style: const TextStyle(height: 1.4)),
+                      ],
+                      if (advice.actions.isNotEmpty) ...[
+                        const SizedBox(height: 14),
+                        const SectionTitle('Что делать'),
+                        for (final action in advice.actions)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 7, right: 8),
+                                  child: Icon(Icons.circle, size: 5, color: AgroColors.brand),
+                                ),
+                                Expanded(child: Text(action, style: const TextStyle(height: 1.4))),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  const Tag('Модель'),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      diagnosis.provenance.modelLabel,
+                      style: const TextStyle(fontSize: 12, color: AgroColors.muted),
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-          const SizedBox(height: 20),
-          Text(diagnosis.provenance.modelLabel, style: theme.textTheme.bodySmall),
-          const SizedBox(height: 8),
-          if (diagnosis.assessmentId != null) ...[
-            const SizedBox(height: 8),
-            FeedbackCard(assessmentId: diagnosis.assessmentId!),
-          ],
-          Text(
-            diagnosis.provenance.mode == DiagnosisMode.onDevice
-                ? 'Модель обучена на лабораторных фотографиях PlantVillage; в поле её точность ниже, '
-                    'это не диагноз.'
-                : 'Гипотеза модели по одному снимку, а не подтверждённый диагноз. '
-                    'Решение об обработке принимает агроном.',
-            style: theme.textTheme.bodySmall,
+              const SizedBox(height: 10),
+              Text(
+                diagnosis.provenance.mode == DiagnosisMode.onDevice
+                    ? 'Модель обучена на лабораторных фотографиях PlantVillage; в поле её точность ниже, это не диагноз.'
+                    : 'Гипотеза модели по одному снимку, а не подтверждённый диагноз. '
+                        'Решение об обработке принимает агроном.',
+                style: const TextStyle(fontSize: 12, color: AgroColors.muted, height: 1.4),
+              ),
+              if (diagnosis.assessmentId != null) ...[
+                const SizedBox(height: 16),
+                FeedbackCard(assessmentId: diagnosis.assessmentId!),
+              ],
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -162,31 +235,5 @@ class ResultScreen extends ConsumerWidget {
   String conditionTitleFor(Candidate candidate) {
     if (diagnosis.best?.classId == candidate.classId) return conditionTitle(diagnosis);
     return humanCondition(candidate.conditionId);
-  }
-}
-
-class _Warning extends StatelessWidget {
-  const _Warning({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF6E0),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(Icons.warning_amber_outlined, size: 20),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
-        ],
-      ),
-    );
   }
 }

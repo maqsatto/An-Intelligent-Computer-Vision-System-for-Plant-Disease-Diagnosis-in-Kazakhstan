@@ -6,6 +6,7 @@ import '../../diagnosis/domain/diagnosis.dart';
 import '../../diagnosis/presentation/widgets.dart';
 import '../domain/weather_risk.dart';
 import 'weather_controller.dart';
+import 'weather_point_dialog.dart';
 
 class WeatherCard extends ConsumerWidget {
   const WeatherCard({super.key});
@@ -55,11 +56,32 @@ class WeatherCard extends ConsumerWidget {
                   style: theme.textTheme.bodySmall,
                 ),
                 data: (risk) => risk == null
-                    ? Text(
-                        'Геопозиция недоступна. Разрешите доступ в настройках телефона.',
-                        style: theme.textTheme.bodySmall,
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Геопозиция недоступна. Разрешите доступ или введите координаты вручную.',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          TextButton(
+                            onPressed: () => showWeatherPointDialog(context),
+                            child: const Text('Указать координаты'),
+                          ),
+                        ],
                       )
-                    : _WeatherBody(risk: risk),
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _WeatherBody(risk: risk),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              onPressed: () => showWeatherPointDialog(context),
+                              child: const Text('Изменить координаты'),
+                            ),
+                          ),
+                        ],
+                      ),
               ),
           ],
         ),

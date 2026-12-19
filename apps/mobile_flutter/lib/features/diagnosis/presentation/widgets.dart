@@ -1,5 +1,7 @@
 ﻿import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme.dart';
+import '../../../app/ui.dart';
 import '../domain/diagnosis.dart';
 
 const Map<String, String> qualityLabels = {
@@ -37,17 +39,24 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (label, color) = switch (status) {
-      DiagnosisStatus.confident => ('Предварительное совпадение', const Color(0xFF2E7D32)),
-      DiagnosisStatus.uncertain => ('Неуверенный результат', const Color(0xFFB26A00)),
-      DiagnosisStatus.unrecognized => ('Не удалось распознать', const Color(0xFFB3261E)),
+    final (label, color, background) = switch (status) {
+      DiagnosisStatus.confident => ('Предварительное совпадение', AgroColors.brandDark, AgroColors.tint),
+      DiagnosisStatus.uncertain => ('Неуверенный результат', AgroColors.warningText, AgroColors.warning),
+      DiagnosisStatus.unrecognized => ('Не удалось распознать', AgroColors.danger, AgroColors.dangerTint),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-      child: Text(
-        label,
-        style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.4),
+      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(999)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.2),
+          ),
+        ],
       ),
     );
   }
@@ -61,41 +70,11 @@ class ProbabilityBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(6),
-      child: LinearProgressIndicator(
-        value: value.clamp(0, 1),
-        minHeight: 8,
-        backgroundColor: const Color(0xFFE6ECE0),
-        color: color ?? Theme.of(context).colorScheme.primary,
-      ),
-    );
-  }
-}
-
-class ModeSwitch extends StatelessWidget {
-  const ModeSwitch({super.key, required this.mode, required this.onChanged});
-
-  final DiagnosisMode mode;
-  final ValueChanged<DiagnosisMode> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SegmentedButton<DiagnosisMode>(
-      segments: const [
-        ButtonSegment(
-          value: DiagnosisMode.server,
-          label: Text('Онлайн'),
-          icon: Icon(Icons.cloud_outlined),
-        ),
-        ButtonSegment(
-          value: DiagnosisMode.onDevice,
-          label: Text('Локально'),
-          icon: Icon(Icons.smartphone),
-        ),
-      ],
-      selected: {mode},
-      onSelectionChanged: (selection) => onChanged(selection.first),
-    );
+    final tone = color == null
+        ? MeterTone.good
+        : color == AgroColors.warningText
+            ? MeterTone.warn
+            : MeterTone.bad;
+    return Meter(value: value, tone: tone);
   }
 }

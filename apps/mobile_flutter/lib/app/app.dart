@@ -6,6 +6,7 @@ import '../features/auth/presentation/login_screen.dart';
 import '../features/diagnosis/domain/diagnosis.dart';
 import '../features/diagnosis/presentation/home_screen.dart';
 import 'providers.dart';
+import 'theme.dart';
 
 class AgroVisionApp extends ConsumerWidget {
   const AgroVisionApp({super.key});
@@ -18,19 +19,7 @@ class AgroVisionApp extends ConsumerWidget {
     return MaterialApp(
       title: 'AgroVision KZ',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D32)),
-        scaffoldBackgroundColor: const Color(0xFFF7F9F4),
-        cardTheme: const CardThemeData(
-          elevation: 0,
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(16)),
-            side: BorderSide(color: Color(0xFFDDE5D8)),
-          ),
-        ),
-      ),
+      theme: buildAgroTheme(),
       home: needsLogin ? const LoginScreen() : const HomeScreen(),
     );
   }

@@ -45,7 +45,10 @@ class WeatherController extends AsyncNotifier<WeatherRisk?> {
     }
 
     state = const AsyncLoading();
-    final point = await ref.read(locationServiceProvider).current();
+    final manual = ref.read(settingsRepositoryProvider).weatherPoint;
+    final point = manual == null
+        ? await ref.read(locationServiceProvider).current()
+        : GeoPoint(manual.lat, manual.lon);
     if (point == null) {
       state = const AsyncData(null);
       return;
@@ -62,6 +65,11 @@ class WeatherController extends AsyncNotifier<WeatherRisk?> {
   }
 
   void clear() => state = const AsyncData(null);
+
+  Future<void> setManualPoint(double lat, double lon) async {
+    await ref.read(settingsRepositoryProvider).saveWeatherPoint(lat, lon);
+    await refresh();
+  }
 }
 
 final weatherControllerProvider =

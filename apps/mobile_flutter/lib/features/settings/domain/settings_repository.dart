@@ -5,7 +5,12 @@ abstract interface class SettingsRepository {
 
   String? get initialApiOrigin;
 
+  /// Optional coordinates entered by hand when GPS is unavailable.
+  ({double lat, double lon})? get weatherPoint;
+
   Future<void> saveMode(DiagnosisMode mode);
 
   Future<void> saveApiOrigin(String origin);
+
+  Future<void> saveWeatherPoint(double lat, double lon);
 }
