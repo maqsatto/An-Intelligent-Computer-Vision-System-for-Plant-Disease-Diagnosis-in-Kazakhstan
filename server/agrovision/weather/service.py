@@ -19,7 +19,7 @@ from statistics import mean
 from .client import FORECAST_DAYS, PAST_DAYS, fetch_weather
 from .rules import evaluate
 
-RULES_VERSION = 2
+RULES_VERSION = 3
 SEASON_DAYS = 7
 _LEVELS = {"low": 0, "medium": 1, "high": 2}
 
@@ -93,7 +93,15 @@ def analyze(hourly: Mapping, utc_offset: int, now: datetime | None = None) -> di
         "mean_t_7d": round(mean(day["t_mean"] for day in complete_days), 1) if complete_days else None,
     }
 
-    return {"facts": facts, "history": history, "days": days, "index": index}
+    local_now = now + timedelta(seconds=utc_offset)
+    start_of_today = max(index - local_now.hour, 0)
+    forecast = []
+    for offset in range(FORECAST_DAYS):
+        day = _day_stats(hourly, start_of_today + offset * 24, start_of_today + (offset + 1) * 24)
+        day["date"] = (local_now + timedelta(days=offset)).date().isoformat()
+        forecast.append(day)
+
+    return {"facts": facts, "history": history, "days": days, "forecast": forecast, "index": index}
 
 
 def features(hourly: Mapping, utc_offset: int, now: datetime | None = None) -> dict:
@@ -170,6 +178,24 @@ def assess(
 
     rain = facts["rain_next_24h_mm"]
     wind = facts["wind_max_next_24h_ms"]
+    forecast = []
+    for day in analysis["forecast"]:
+        day_facts = _day_facts(day)
+        day_risks = {}
+        for condition in conditions:
+            risk = evaluate(condition, day_facts, rules)
+            if risk is not None:
+                day_risks[condition] = risk["level"]
+        forecast.append(
+            {
+                "date": day["date"],
+                "t_mean": day["t_mean"],
+                "rh_mean": day["rh_mean"],
+                "wet_hours": day["wet_hours"],
+                "rain_mm": day["rain_mm"],
+                "risks": day_risks,
+            }
+        )
     return {
         "source": "open-meteo",
         "fetched_at": (now or datetime.now(UTC)).isoformat(timespec="seconds"),
@@ -177,6 +203,7 @@ def assess(
         "crop": crop,
         "facts": facts,
         "history": history,
+        "forecast": forecast,
         "risks": risks,
         "spray_ok": bool(rain is not None and rain < 1 and wind is not None and wind <= 5),
         "rules_version": RULES_VERSION,

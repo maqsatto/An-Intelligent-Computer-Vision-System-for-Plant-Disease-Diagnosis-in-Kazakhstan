@@ -879,6 +879,29 @@ export interface components {
             /** Wind Max Next 24H Ms */
             wind_max_next_24h_ms?: number | null;
         };
+        /** RiskForecastDay */
+        RiskForecastDay: {
+            /** Date */
+            date: string;
+            /** T Mean */
+            t_mean?: number | null;
+            /** Rh Mean */
+            rh_mean?: number | null;
+            /**
+             * Wet Hours
+             * @default 0
+             */
+            wet_hours: number;
+            /**
+             * Rain Mm
+             * @default 0
+             */
+            rain_mm: number;
+            /** Risks */
+            risks?: {
+                [key: string]: "low" | "medium" | "high";
+            };
+        };
         /** RiskHistory */
         RiskHistory: {
             /**
@@ -932,6 +955,8 @@ export interface components {
             crop?: string | null;
             facts: components["schemas"]["RiskFacts"];
             history?: components["schemas"]["RiskHistory"];
+            /** Forecast */
+            forecast?: components["schemas"]["RiskForecastDay"][];
             /** Risks */
             risks?: {
                 [key: string]: components["schemas"]["RiskRule"];

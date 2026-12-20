@@ -82,6 +82,19 @@ class Diagnosis {
   bool get hasResult => candidates.isNotEmpty;
 }
 
+/// Client-side ids generated at capture time; reusing them keeps retries idempotent.
+class ClientIds {
+  const ClientIds({
+    required this.observationId,
+    required this.photoId,
+    required this.idempotencyKey,
+  });
+
+  final String observationId;
+  final String photoId;
+  final String idempotencyKey;
+}
+
 abstract interface class DiagnosisRepository {
-  Future<Result<Diagnosis>> diagnose({required LeafPhoto photo, String? cropId});
+  Future<Result<Diagnosis>> diagnose({required LeafPhoto photo, String? cropId, ClientIds? ids});
 }

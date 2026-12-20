@@ -14,11 +14,12 @@ def series(value, length=96):
 
 
 def hourly(t=18.0, rh=92.0, rain=0.0, wind=3.0):
+    length = (2 + 3) * 24
     return {
-        "temperature_2m": series(t),
-        "relative_humidity_2m": series(rh),
-        "precipitation": series(rain),
-        "wind_speed_10m": series(wind),
+        "temperature_2m": series(t, length),
+        "relative_humidity_2m": series(rh, length),
+        "precipitation": series(rain, length),
+        "wind_speed_10m": series(wind, length),
     }
 
 
@@ -65,8 +66,8 @@ def test_crop_is_copied_when_given():
 
 
 def two_weeks(t, rh, rain=0.0, wind=3.0):
-    """14 past days + 2 forecast days of hourly data, matching the client request."""
-    length = (14 + 2) * 24
+    """14 past days + 3 forecast days of hourly data, matching the client request."""
+    length = (14 + 3) * 24
     return {
         "temperature_2m": series(t, length),
         "relative_humidity_2m": series(rh, length),
@@ -77,7 +78,7 @@ def two_weeks(t, rh, rain=0.0, wind=3.0):
 
 def test_analyze_reports_week_and_two_week_rain():
     data = two_weeks(18.0, 92.0)
-    index = len(data["temperature_2m"]) - 2 * 24 + 12
+    index = len(data["temperature_2m"]) - 3 * 24 + 12
     data["precipitation"] = [0.0] * len(data["temperature_2m"])
     for hour in range(index - 72, index):
         data["precipitation"][hour] = 1.0
@@ -91,7 +92,7 @@ def test_analyze_reports_week_and_two_week_rain():
 
 def test_week_of_favourable_days_raises_a_dry_today():
     data = two_weeks(18.0, 92.0)
-    index = len(data["temperature_2m"]) - 2 * 24 + 12
+    index = len(data["temperature_2m"]) - 3 * 24 + 12
     for hour in range(index - 48, index):
         data["relative_humidity_2m"][hour] = 40.0
 
@@ -111,3 +112,20 @@ def test_dry_week_keeps_risk_low():
     assert risk["current_level"] == "medium"
     assert risk["favorable_days_7d"] == 0
     assert risk["level"] == "medium"
+
+
+def test_forecast_has_three_days_with_daily_risks():
+    data = two_weeks(18.0, 92.0)
+    index = len(data["temperature_2m"]) - 3 * 24 + 12
+    start_of_today = index - 12
+    # Day after tomorrow is dry: temperature fits, humidity does not.
+    for hour in range(start_of_today + 48, start_of_today + 72):
+        data["relative_humidity_2m"][hour] = 40.0
+
+    result = assess(43.2, 76.9, ["late_blight", "unknown_condition"], RULES, fetch=fake_fetch(data), now=NOW)
+    forecast = result["forecast"]
+    assert [day["date"] for day in forecast] == ["2026-06-01", "2026-06-02", "2026-06-03"]
+    assert [day["risks"]["late_blight"] for day in forecast] == ["high", "high", "medium"]
+    assert all("unknown_condition" not in day["risks"] for day in forecast)
+    assert forecast[2]["wet_hours"] == 0
+    assert forecast[0]["t_mean"] == 18.0

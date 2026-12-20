@@ -48,3 +48,11 @@ final class ModelMissingFailure extends Failure {
 final class UnknownFailure extends Failure {
   const UnknownFailure([super.message = 'Не удалось выполнить действие. Повторите попытку.']);
 }
+
+/// The photo was stored in the offline queue because the API was unreachable.
+final class QueuedFailure extends Failure {
+  const QueuedFailure(this.pending)
+      : super('Нет сети. Снимок сохранён в очередь и отправится автоматически, когда появится связь.');
+
+  final int pending;
+}

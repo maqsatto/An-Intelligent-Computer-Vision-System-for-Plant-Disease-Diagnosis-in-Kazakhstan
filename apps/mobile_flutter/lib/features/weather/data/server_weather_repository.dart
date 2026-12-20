@@ -42,6 +42,20 @@ class ServerWeatherRepository implements WeatherRepository {
                   wetHours7d: (history['wet_hours_7d'] as num?)?.toInt() ?? 0,
                   meanTemperature7d: (history['mean_t_7d'] as num?)?.toDouble(),
                 ),
+          forecast: [
+            for (final day in (json['forecast'] as List? ?? []).cast<Map<String, dynamic>>())
+              WeatherForecastDay(
+                date: day['date'] as String? ?? '',
+                temperatureMean: (day['t_mean'] as num?)?.toDouble(),
+                humidityMean: (day['rh_mean'] as num?)?.toDouble(),
+                wetHours: (day['wet_hours'] as num?)?.toInt() ?? 0,
+                rainMm: (day['rain_mm'] as num?)?.toDouble() ?? 0,
+                risks: {
+                  for (final entry in (day['risks'] as Map<String, dynamic>? ?? const {}).entries)
+                    entry.key: entry.value as String? ?? 'low',
+                },
+              ),
+          ],
           risks: {
             for (final entry in (json['risks'] as Map<String, dynamic>? ?? const {}).entries)
               entry.key: ConditionRisk(

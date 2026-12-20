@@ -156,6 +156,10 @@ class _WeatherBody extends StatelessWidget {
             style: const TextStyle(fontSize: 12, color: AgroColors.muted),
           ),
         ],
+        if (risk.forecast.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _ForecastStrip(forecast: risk.forecast),
+        ],
         const SizedBox(height: 10),
         if (risk.risks.isEmpty)
           const Text(
@@ -238,6 +242,96 @@ class _WeatherBody extends StatelessWidget {
             icon: const Icon(Icons.edit_location_alt_outlined, size: 17),
             label: const Text('Изменить координаты'),
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ForecastStrip extends StatelessWidget {
+  const _ForecastStrip({required this.forecast});
+
+  final List<WeatherForecastDay> forecast;
+
+  static const _labels = ['Сегодня', 'Завтра', '+2 дня'];
+
+  @override
+  Widget build(BuildContext context) {
+    String? condition;
+    for (final day in forecast) {
+      if (day.risks.isNotEmpty) {
+        condition = day.risks.keys.first;
+        break;
+      }
+    }
+    if (condition == null) return const SizedBox.shrink();
+    final title = humanCondition(condition);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Прогноз на 3 дня · $title',
+          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (var index = 0; index < forecast.length && index < 3; index++)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: _ForecastBar(
+                    label: _labels[index],
+                    level: forecast[index].risks[condition] ?? 'low',
+                    rainMm: forecast[index].rainMm,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ForecastBar extends StatelessWidget {
+  const _ForecastBar({required this.label, required this.level, required this.rainMm});
+
+  final String label;
+  final String level;
+  final double rainMm;
+
+  @override
+  Widget build(BuildContext context) {
+    final (fraction, color, caption) = switch (level) {
+      'high' => (1.0, AgroColors.danger, 'высокий'),
+      'medium' => (0.62, const Color(0xFFCC8A1E), 'умеренный'),
+      _ => (0.3, AgroColors.brand, 'низкий'),
+    };
+    return Column(
+      children: [
+        Container(
+          height: 46,
+          alignment: Alignment.bottomCenter,
+          decoration: BoxDecoration(
+            color: AgroColors.surfaceAlt,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: FractionallySizedBox(
+            heightFactor: fraction,
+            child: Container(
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+        Text(
+          '$caption · ${rainMm.toStringAsFixed(1)} мм',
+          style: const TextStyle(fontSize: 10, color: AgroColors.muted),
         ),
       ],
     );

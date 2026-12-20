@@ -1,4 +1,5 @@
-﻿import 'dart:typed_data';
+﻿import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +13,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/domain/crop.dart';
 import '../../history/presentation/history_screen.dart';
 import '../../model/presentation/model_screen.dart';
+import '../../queue/presentation/queue_banner.dart';
 import '../../settings/presentation/api_origin_dialog.dart';
 import '../../weather/presentation/weather_card.dart';
 import '../../weather/presentation/weather_controller.dart';
@@ -32,6 +34,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _picker = ImagePicker();
   Uint8List? _photo;
   String? _photoError;
+  Timer? _queueTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _queueTimer = Timer.periodic(const Duration(seconds: 15), (_) => _syncQueue());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncQueue());
+  }
+
+  @override
+  void dispose() {
+    _queueTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _syncQueue() async {
+    if (!mounted) return;
+    if (ref.read(modeControllerProvider) != DiagnosisMode.server) return;
+    final items = ref.read(queueControllerProvider).value ?? const [];
+    if (items.isEmpty) return;
+    final sent = await ref.read(queueControllerProvider.notifier).syncNow();
+    if (sent > 0 && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Отправлено из очереди: $sent')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +105,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ],
               const SizedBox(height: 14),
+              const QueueBanner(),
               const WeatherCard(),
               const SizedBox(height: 18),
               catalog.when(

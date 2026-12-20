@@ -284,6 +284,15 @@ class RiskHistory(DTO):
     mean_t_7d: float | None = None
 
 
+class RiskForecastDay(DTO):
+    date: str
+    t_mean: float | None = None
+    rh_mean: float | None = None
+    wet_hours: int = 0
+    rain_mm: float = 0
+    risks: dict[str, Literal["low", "medium", "high"]] = Field(default_factory=dict)
+
+
 class RiskRead(DTO):
     source: str
     fetched_at: datetime
@@ -291,6 +300,7 @@ class RiskRead(DTO):
     crop: str | None = None
     facts: RiskFacts
     history: RiskHistory = Field(default_factory=RiskHistory)
+    forecast: list[RiskForecastDay] = Field(default_factory=list)
     risks: dict[str, RiskRule] = Field(default_factory=dict)
     spray_ok: bool
     rules_version: int

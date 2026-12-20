@@ -12,6 +12,7 @@ class DiagnoseLeaf {
     required LeafPhoto photo,
     required DiagnosisMode mode,
     String? cropId,
+    ClientIds? ids,
   }) =>
-      (mode == DiagnosisMode.server ? server : onDevice).diagnose(photo: photo, cropId: cropId);
+      (mode == DiagnosisMode.server ? server : onDevice).diagnose(photo: photo, cropId: cropId, ids: ids);
 }

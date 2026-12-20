@@ -32,6 +32,32 @@ const _payload = {
     'wet_hours_7d': 31,
     'mean_t_7d': 17.2,
   },
+  'forecast': [
+    {
+      'date': '2026-12-13',
+      't_mean': 18.4,
+      'rh_mean': 72.1,
+      'wet_hours': 6,
+      'rain_mm': 1.2,
+      'risks': {'late_blight': 'high'},
+    },
+    {
+      'date': '2026-12-14',
+      't_mean': 16.0,
+      'rh_mean': 65.0,
+      'wet_hours': 2,
+      'rain_mm': 0.0,
+      'risks': {'late_blight': 'medium'},
+    },
+    {
+      'date': '2026-12-15',
+      't_mean': 22.0,
+      'rh_mean': 50.0,
+      'wet_hours': 0,
+      'rain_mm': 0.0,
+      'risks': {'late_blight': 'low'},
+    },
+  ],
   'risks': {
     'late_blight': {
       'level': 'high',
@@ -68,6 +94,9 @@ void main() {
     expect(risk.risks['late_blight']!.favorableDays7d, 5);
     expect(risk.history?.rain7d, 12.4);
     expect(risk.history?.wetDays7d, 4);
+    expect(risk.forecast.map((day) => day.risks['late_blight']).toList(), ['high', 'medium', 'low']);
+    expect(risk.forecast.first.date, '2026-12-13');
+    expect(risk.forecast[2].rainMm, 0.0);
     expect(risk.sprayOk, isTrue);
     expect(risk.point.lat, 43.2);
   });

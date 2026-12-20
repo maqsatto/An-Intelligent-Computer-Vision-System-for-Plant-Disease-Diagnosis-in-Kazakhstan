@@ -2,6 +2,7 @@
 
 import '../core/config/api_origin.dart';
 import '../core/config/app_config.dart';
+import '../core/error/failure.dart';
 import '../core/http/api_client.dart';
 import '../features/auth/data/auth_repository_impl.dart';
 import '../features/auth/domain/auth_repository.dart';
@@ -22,6 +23,9 @@ import '../features/history/data/server_history_repository.dart';
 import '../features/history/domain/history_repository.dart';
 import '../features/model/data/server_model_repository.dart';
 import '../features/model/domain/model_repository.dart';
+import '../features/queue/domain/offline_queue_repository.dart';
+import '../features/queue/domain/pending_scan.dart';
+import '../features/queue/domain/sync_queue.dart';
 import '../features/settings/domain/settings_repository.dart';
 
 final configProvider = Provider<AppConfig>((ref) => AppConfig.fromEnvironment());
@@ -137,18 +141,65 @@ final selectedCropProvider = NotifierProvider<SelectedCropController, String?>(
   SelectedCropController.new,
 );
 
+final serverDiagnosisRepositoryProvider = Provider<DiagnosisRepository>(
+  (ref) => ServerDiagnosisRepository(
+    ref.watch(apiClientProvider),
+    ref.watch(serverConditionsProvider),
+  ),
+);
+
 final diagnoseLeafProvider = Provider<DiagnoseLeaf>(
   (ref) => DiagnoseLeaf(
-    server: ServerDiagnosisRepository(
-      ref.watch(apiClientProvider),
-      ref.watch(serverConditionsProvider),
-    ),
+    server: ref.watch(serverDiagnosisRepositoryProvider),
     onDevice: OnDeviceDiagnosisRepository(
       ref.watch(bundledCatalogRepositoryProvider),
       ref.watch(bundledConditionsProvider),
     ),
   ),
 );
+
+final offlineQueueRepositoryProvider = Provider<OfflineQueueRepository>(
+  (ref) => throw UnimplementedError('offlineQueueRepositoryProvider must be overridden'),
+);
+
+final syncQueueProvider = Provider<SyncQueue>(
+  (ref) => SyncQueue(
+    queue: ref.watch(offlineQueueRepositoryProvider),
+    server: ref.watch(serverDiagnosisRepositoryProvider),
+  ),
+);
+
+class QueueController extends AsyncNotifier<List<PendingScan>> {
+  bool _syncing = false;
+
+  @override
+  Future<List<PendingScan>> build() => ref.watch(offlineQueueRepositoryProvider).list();
+
+  Future<void> refresh() async {
+    state = AsyncData(await ref.read(offlineQueueRepositoryProvider).list());
+  }
+
+  /// Sends queued photos; returns how many were delivered. Never throws.
+  Future<int> syncNow() async {
+    if (_syncing) return 0;
+    final items = state.value ?? const <PendingScan>[];
+    if (items.isEmpty) return 0;
+    _syncing = true;
+    try {
+      final result = await ref.read(syncQueueProvider)();
+      await refresh();
+      return result.sent;
+    } on Exception {
+      await refresh();
+      return 0;
+    } finally {
+      _syncing = false;
+    }
+  }
+}
+
+final queueControllerProvider =
+    AsyncNotifierProvider<QueueController, List<PendingScan>>(QueueController.new);
 
 final modelRepositoryProvider = Provider<ModelRepository>(
   (ref) => ServerModelRepository(ref.watch(apiClientProvider)),
@@ -186,7 +237,17 @@ class DiagnosisController extends AsyncNotifier<Diagnosis?> {
       state = AsyncError(failure, StackTrace.current);
       return null;
     });
-    if (diagnosis == null) return null;
+    if (diagnosis == null) {
+      final failure = result.failureOrNull;
+      if (mode == DiagnosisMode.server && (failure is NetworkFailure || failure is TimeoutFailure)) {
+        final queue = ref.read(offlineQueueRepositoryProvider);
+        await queue.add(image: photo.bytes, cropId: cropId ?? 'auto');
+        await ref.read(queueControllerProvider.notifier).refresh();
+        final pending = (await queue.list()).length;
+        state = AsyncError(QueuedFailure(pending), StackTrace.current);
+      }
+      return null;
+    }
 
     state = AsyncData(diagnosis);
     final best = diagnosis.best;

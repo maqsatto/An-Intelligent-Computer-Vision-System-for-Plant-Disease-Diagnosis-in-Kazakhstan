@@ -64,18 +64,20 @@ Executed on the Windows workstation and the Linux build host (Arch under WSL2, `
 
 | Layer | Command | Observed result |
 |---|---|---|
-| Weather + web unit tests | `.venv/Scripts/python.exe -m pytest tests/weather tests/webapp tests/integration/test_risk_api.py -q` | 42 passed |
+| Weather + web unit tests | `.venv/Scripts/python.exe -m pytest tests/weather tests/webapp tests/integration/test_risk_api.py -q` | 43 passed |
+| 3-day forecast | `pytest tests/weather/test_service.py::test_forecast_has_three_days_with_daily_risks` | `forecast` contains `2026-06-01..03` with per-condition levels `high, high, medium` when day 3 is dry; unknown conditions omitted |
 | Weather season analysis | live `assess()` against Open-Meteo (Almaty coordinates) | history: `days=7`, `rain_7d_mm=8.6`, `rain_14d_mm=34.9`, `wet_days_7d=3`, `mean_t_7d=-2.6`; `late_blight`: current `medium`, 0 favourable days, combined `medium` — cold but wet week |
 | Python lint | `ruff check server tests webapp` | All checks passed |
 | Real weather | `GET /api/risk?lat=43.24&lon=76.95&crop=potato` | Open-Meteo facts: t=-2.8 °C, RH=77.4 %, 15 wet hours, rain 2.3 mm, wind 3.6 m/s; `late_blight` risk `medium` (temperature outside 10-25 °C), `spray_ok=false` | 
 | Real diagnosis plus weather | `POST /api/diagnose` with `webapp/static/samples/potato__late_blight.jpg` and coordinates | `confident`, `potato__late_blight` 94.5 %, weather block attached with the same facts |
 | Live server-mode chain | `scripts`-style smoke script (`live_e2e.py`) against API + worker + KZ bundle on `127.0.0.1:8010` | auth ok; catalog 9 crops, potato assessable; observation created; photo `ready` (98,919 bytes); assessment `completed` by the worker; `potato__late_blight` score 0.9453; feedback saved; history contains the observation; `/v1/model` returns 8 crops |
 | Flutter analyze | `flutter analyze` (Flutter 3.50.3 / Dart 3.14.3) | No issues found |
-| Flutter tests | `flutter test` | 31 passed |
-| Flutter local toolchain | Flutter SDK installed at `C:\src\flutter`, Android SDK `%LOCALAPPDATA%\Android\Sdk`, JDK from Android Studio | `flutter analyze` clean, `flutter test` 31 passed, `flutter config` points at the Windows SDK/JDK |
+| Flutter tests | `flutter test` | 37 passed |
+| Flutter local toolchain | Flutter SDK installed at `C:\src\flutter`, Android SDK `%LOCALAPPDATA%\Android\Sdk`, JDK from Android Studio | `flutter analyze` clean, `flutter test` 37 passed, `flutter config` points at the Windows SDK/JDK |
 | Emulator server mode | Android 36 x86_64 AVD, live API + worker + KZ bundle, gallery photo | login → catalog 9 crops → `potato__late_blight` 94.5 % → attention map → feedback saved (`3` rows) → server history shows `Картофель · 13.12.2026 10:52 · 94.5%` → model card shows version, architecture, thresholds, limitations |
 | Emulator on-device mode | Wi-Fi and mobile data disabled (`Active default network: none`) | bundled `potato.tflite` returned `Фитофтороз картофеля` 99.9 % with the field disclaimer and local history entry `99.9%`; no feedback card (no server assessment) |
-| UI redesign | Expo visual language ported to Flutter (`lib/app/theme.dart`, `ui.dart`): login, hero home, result, history, model, weather card, feedback | `flutter analyze` clean, 31 Flutter tests pass; screens rebuilt on `SoftCard`/`GradientButton`/`Notice`/`Meter`; weather coordinates enterable manually when GPS has no fix |
+| UI redesign | Expo visual language ported to Flutter (`lib/app/theme.dart`, `ui.dart`): login, hero home, result, history, model, weather card, feedback | `flutter analyze` clean, 37 Flutter tests pass; screens rebuilt on `SoftCard`/`GradientButton`/`Notice`/`Meter`; weather coordinates enterable manually when GPS has no fix |
+| Offline queue (server mode) | `offline_queue_store_test`, `sync_queue_test`, `server_diagnosis_repository_test` | photo stored as `queue.json` + JPEG with client ids; FIFO sync reuses `client_observation_id`/`Idempotency-Key`, removes delivered items, keeps failed with error, stops on 401; home banner + 15 s auto-retry while open |
 | Release APK | `flutter build apk --release --split-per-abi` (built locally on Windows with Flutter 3.50.3 + NDK 28.2.13676358) | arm64 APK 62,700,060 bytes, SHA256 `50a170220e529aadd84b3f6065a6c405ccc1c76d8e375cb74ba47ea5babc4fb1`; emulator x86_64 APK 65,940,421 bytes, SHA256 `24595d3104e60a4013c1cfb536f30288d275510e7bef83ca1cb9947a6264c17b` |
 
 Notes and limits:

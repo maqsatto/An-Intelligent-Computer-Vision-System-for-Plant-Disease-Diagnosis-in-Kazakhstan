@@ -77,7 +77,7 @@ in [MOBILE_KZ_RU.md](docs/development/MOBILE_KZ_RU.md).
 4. Read the research candidates and limitations, open your history, optionally leave feedback. Feedback never rewrites the prediction or becomes ground truth.
 5. Switch to the local mode to run the small TFLite model on the phone without a network or account.
 
-A phone must reach the computer's API origin on the same network. The demo APK embeds its API address at build time; rebuilding is necessary when that address changes. The local mode has no persistent upload queue and no offline sync yet; unsent drafts are kept in memory.
+A phone must reach the computer's API origin on the same network. The demo APK embeds its API address at build time; rebuilding is necessary when that address changes. In server mode a photo captured while the API is unreachable is stored in a local queue (`agrovision_queue/`) with stable client ids and sent automatically when the connection returns; while queued the app shows a banner with a manual «Отправить» button. The queue drains while the app is open (a 15 s retry timer), not from a background OS worker.
 
 ## Local setup
 
@@ -165,4 +165,4 @@ For an existing research artifact, explicitly set `AGRO_DOCKER_RESEARCH_BUNDLE_D
 - [Measured data/model report](docs/development/DATA_AND_MODEL.md), [mobile report](docs/development/MOBILE_REPORT.md), [verification](docs/development/VERIFICATION.md).
 - [Foundation](docs/foundation/README.md), [API contract](docs/foundation/contracts/API_CONTRACT.md), [implementation decisions](docs/development/IMPLEMENTATION.md).
 
-Next bounded increment: durable offline capture/upload queue (persistent app files + SQLite), restart/reconnect/account-switch tests. Then evaluated model/policy admission, independent external/local assessment, reviewed annotation/feedback workflow, localization, and only later the web client.
+Next bounded increment: evaluated model/policy admission, independent external/local assessment, reviewed annotation/feedback workflow, localization (Kazakh), and only later a web client. The persistent offline upload queue for the Flutter client is implemented (local files + stable client ids, auto-retry every 15 s while open); background OS sync and account-switch tests remain open.

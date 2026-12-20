@@ -137,4 +137,43 @@ void main() {
     expect(result.valueOrNull, isNotNull);
     expect(paths.first, 'POST /v1/observations');
   });
+
+  test('queued retry reuses the stored client ids', () async {
+    String? observationBody;
+    String? idempotencyKey;
+    final client = MockClient((request) async {
+      final path = request.url.path;
+      if (path == '/v1/observations') {
+        observationBody = request.body;
+        return jsonRes({'id': 'o-9'});
+      }
+      if (path == '/v1/observations/o-9/photos') return jsonRes({'id': 'p-9'});
+      if (path == '/v1/assessments') {
+        idempotencyKey = request.headers['Idempotency-Key'];
+        return jsonRes({'id': 'a-9', 'status': 'queued'});
+      }
+      if (path == '/v1/assessments/a-9') return jsonRes(completedAssessment());
+      return jsonRes({'code': 'not_found', 'message': 'no route'}, 404);
+    });
+    final repo = ServerDiagnosisRepository(
+      ApiClient(origin: 'http://test', client: client),
+      _FakeConditions(),
+      sleep: (_) async {},
+    );
+
+    final result = await repo.diagnose(
+      photo: photo,
+      cropId: 'potato',
+      ids: const ClientIds(
+        observationId: 'obs-fixed',
+        photoId: 'photo-fixed',
+        idempotencyKey: 'key-fixed',
+      ),
+    );
+
+    expect(result.valueOrNull, isNotNull);
+    final body = jsonDecode(observationBody!) as Map<String, dynamic>;
+    expect(body['client_observation_id'], 'obs-fixed');
+    expect(idempotencyKey, 'key-fixed');
+  });
 }

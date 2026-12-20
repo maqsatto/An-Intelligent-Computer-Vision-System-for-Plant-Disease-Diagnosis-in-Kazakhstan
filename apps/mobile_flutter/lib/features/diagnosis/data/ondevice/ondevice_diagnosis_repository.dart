@@ -24,7 +24,7 @@ class OnDeviceDiagnosisRepository implements DiagnosisRepository {
   static const double confidenceThreshold = 0.6;
 
   @override
-  Future<Result<Diagnosis>> diagnose({required LeafPhoto photo, String? cropId}) {
+  Future<Result<Diagnosis>> diagnose({required LeafPhoto photo, String? cropId, ClientIds? ids}) {
     return guardResult(() async {
       if (cropId == null || cropId.isEmpty || cropId == 'auto') {
         throw const ValidationFailure(

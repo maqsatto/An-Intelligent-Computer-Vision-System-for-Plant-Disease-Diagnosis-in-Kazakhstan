@@ -10,10 +10,10 @@ import '../../../catalog/domain/catalog_repository.dart';
 import '../../domain/diagnosis.dart';
 
 class _Draft {
-  _Draft({required this.photoHash, required this.cropId})
-      : clientObservationId = newClientId(),
-        clientPhotoId = newClientId(),
-        idempotencyKey = newClientId();
+  _Draft({required this.photoHash, required this.cropId, ClientIds? ids})
+      : clientObservationId = ids?.observationId ?? newClientId(),
+        clientPhotoId = ids?.photoId ?? newClientId(),
+        idempotencyKey = ids?.idempotencyKey ?? newClientId();
 
   final String clientObservationId;
   final String clientPhotoId;
@@ -42,11 +42,11 @@ class ServerDiagnosisRepository implements DiagnosisRepository {
   static Future<void> _defaultSleep(Duration duration) => Future<void>.delayed(duration);
 
   @override
-  Future<Result<Diagnosis>> diagnose({required LeafPhoto photo, String? cropId}) {
+  Future<Result<Diagnosis>> diagnose({required LeafPhoto photo, String? cropId, ClientIds? ids}) {
     return guardResult(() async {
       final started = DateTime.now();
       final resolvedCrop = (cropId == null || cropId.isEmpty) ? 'auto' : cropId;
-      final draft = _draftFor(photo, resolvedCrop);
+      final draft = _draftFor(photo, resolvedCrop, ids);
 
       draft.observationId ??= await _createObservation(draft, resolvedCrop);
       draft.photoId ??= await _uploadPhoto(draft, photo);
@@ -59,8 +59,11 @@ class ServerDiagnosisRepository implements DiagnosisRepository {
     });
   }
 
-  _Draft _draftFor(LeafPhoto photo, String cropId) {
+  _Draft _draftFor(LeafPhoto photo, String cropId, ClientIds? ids) {
     final hash = _hash(photo.bytes);
+    if (ids != null) {
+      return _draft = _Draft(photoHash: hash, cropId: cropId, ids: ids);
+    }
     final current = _draft;
     if (current != null && current.photoHash == hash && current.cropId == cropId) return current;
     return _draft = _Draft(photoHash: hash, cropId: cropId);

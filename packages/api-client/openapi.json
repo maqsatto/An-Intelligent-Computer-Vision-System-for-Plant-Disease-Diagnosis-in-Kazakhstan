@@ -3208,6 +3208,64 @@
         "type": "object",
         "title": "RiskFacts"
       },
+      "RiskForecastDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "title": "Date"
+          },
+          "t_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T Mean"
+          },
+          "rh_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rh Mean"
+          },
+          "wet_hours": {
+            "type": "integer",
+            "title": "Wet Hours",
+            "default": 0
+          },
+          "rain_mm": {
+            "type": "number",
+            "title": "Rain Mm",
+            "default": 0
+          },
+          "risks": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "type": "object",
+            "title": "Risks"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "date"
+        ],
+        "title": "RiskForecastDay"
+      },
       "RiskHistory": {
         "properties": {
           "days": {
@@ -3305,6 +3363,13 @@
           },
           "history": {
             "$ref": "#/components/schemas/RiskHistory"
+          },
+          "forecast": {
+            "items": {
+              "$ref": "#/components/schemas/RiskForecastDay"
+            },
+            "type": "array",
+            "title": "Forecast"
           },
           "risks": {
             "additionalProperties": {

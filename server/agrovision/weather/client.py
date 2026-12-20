@@ -16,7 +16,7 @@ HOURLY = "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m"
 TIMEOUT_SECONDS = 6
 TTL_SECONDS = 900
 PAST_DAYS = 14
-FORECAST_DAYS = 2
+FORECAST_DAYS = 3
 
 
 class WeatherUnavailable(RuntimeError):

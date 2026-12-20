@@ -76,6 +76,24 @@ class WeatherHistory {
   final double? meanTemperature7d;
 }
 
+class WeatherForecastDay {
+  const WeatherForecastDay({
+    required this.date,
+    required this.temperatureMean,
+    required this.humidityMean,
+    required this.wetHours,
+    required this.rainMm,
+    required this.risks,
+  });
+
+  final String date;
+  final double? temperatureMean;
+  final double? humidityMean;
+  final int wetHours;
+  final double rainMm;
+  final Map<String, String> risks;
+}
+
 class WeatherRisk {
   const WeatherRisk({
     required this.source,
@@ -86,6 +104,7 @@ class WeatherRisk {
     required this.sprayOk,
     required this.experimental,
     this.history,
+    this.forecast = const [],
   });
 
   final String source;
@@ -93,6 +112,7 @@ class WeatherRisk {
   final GeoPoint point;
   final WeatherFacts facts;
   final WeatherHistory? history;
+  final List<WeatherForecastDay> forecast;
   final Map<String, ConditionRisk> risks;
   final bool sprayOk;
   final bool experimental;

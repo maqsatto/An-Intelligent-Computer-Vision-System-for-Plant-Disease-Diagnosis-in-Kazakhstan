@@ -125,6 +125,21 @@ function weatherBox(weather) {
   if (!risks.length) {
     box.append(el("p", { class: "muted", text: "Для этой культуры отдельного погодного правила пока нет." }));
   }
+  const forecast = weather.forecast || [];
+  if (forecast.length && risks.length) {
+    const condition = risks[0][0];
+    const labels = ["Сегодня", "Завтра", "+2 дня"];
+    const parts = forecast
+      .map((day, index) => {
+        const level = day.risks?.[condition];
+        if (!level) return null;
+        return `${labels[index] || day.date} — ${RISK_LEVELS[level] || level}`;
+      })
+      .filter(Boolean);
+    if (parts.length) {
+      box.append(el("p", { text: `Прогноз (${conditionTitle(condition)}): ${parts.join(" · ")}.` }));
+    }
+  }
   for (const [condition, risk] of risks) {
     const season = risk.favorable_days_7d != null
       ? ` Сейчас: ${RISK_LEVELS[risk.current_level] || risk.current_level}; за неделю ${risk.favorable_days_7d} из ${risk.days_with_data_7d} дней благоприятны.`
