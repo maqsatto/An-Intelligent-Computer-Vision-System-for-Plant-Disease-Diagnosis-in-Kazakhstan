@@ -78,7 +78,7 @@ Executed on the Windows workstation and the Linux build host (Arch under WSL2, `
 | Emulator on-device mode | Wi-Fi and mobile data disabled (`Active default network: none`) | bundled `potato.tflite` returned `Фитофтороз картофеля` 99.9 % with the field disclaimer and local history entry `99.9%`; no feedback card (no server assessment) |
 | UI redesign | Expo visual language ported to Flutter (`lib/app/theme.dart`, `ui.dart`): login, hero home, result, history, model, weather card, feedback | `flutter analyze` clean, 37 Flutter tests pass; screens rebuilt on `SoftCard`/`GradientButton`/`Notice`/`Meter`; weather coordinates enterable manually when GPS has no fix |
 | Offline queue (server mode) | `offline_queue_store_test`, `sync_queue_test`, `server_diagnosis_repository_test` | photo stored as `queue.json` + JPEG with client ids; FIFO sync reuses `client_observation_id`/`Idempotency-Key`, removes delivered items, keeps failed with error, stops on 401; home banner + 15 s auto-retry while open |
-| Release APK | `flutter build apk --release --split-per-abi` (built locally on Windows with Flutter 3.50.3 + NDK 28.2.13676358) | arm64 APK 62,700,060 bytes, SHA256 `50a170220e529aadd84b3f6065a6c405ccc1c76d8e375cb74ba47ea5babc4fb1`; emulator x86_64 APK 65,940,421 bytes, SHA256 `24595d3104e60a4013c1cfb536f30288d275510e7bef83ca1cb9947a6264c17b` |
+| Release APK | `flutter build apk --release --split-per-abi` (built locally on Windows with Flutter 3.50.3 + NDK 28.2.13676358) | arm64 APK 62,765,732 bytes, SHA256 `7f5bc3112d8c2d95fea17b4aa4acaedbedeee5f7e6ea0451fe3c76911e267464`; emulator x86_64 APK 65,940,557 bytes, SHA256 `f33f0663b84041eb9bab542a326f8adcccd79731367f3fb9a43152580b0032cf` |
 
 Notes and limits:
 
