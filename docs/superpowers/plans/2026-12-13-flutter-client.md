@@ -8,10 +8,13 @@
 > mode was also exercised against a live API + worker + KZ bundle (auth → observation → photo →
 > assessment → feedback → history), recorded in `VERIFICATION.md`, and on an Android 36 emulator:
 > server result 94.5 %, offline TFLite 99.9 % with the network disabled, server and device
-> history, model card, feedback. `apps/mobile` was removed after that check. Camera hardware and
-> GPS remain unverified because the headless emulator has neither.
+> history, model card, feedback. `apps/mobile` was removed after that check. The UI was then
+> rebuilt on the Expo visual language (`theme.dart`/`ui.dart`): login, home hero, result,
+> history, model, weather and feedback screens; weather coordinates can be entered manually
+> when GPS is unavailable. Flutter SDK is installed on Windows (`C:\src\flutter`) so builds and
+> tests run locally as well. Camera hardware and GPS remain unverified on a physical phone.
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Ship one Flutter Android client with two explicit diagnosis modes (server KZ model, on-device small model), built on Clean Architecture, replacing `apps/mobile`.
 
@@ -47,10 +50,10 @@
 `lib/app/*`, empty `core/`+`features/` tree, `apps/mobile_flutter/README.md`,
 `.github/workflows/ci.yml` (flutter job), `.gitignore`.
 
-- [ ] Create the project on the build server with `flutter create`, copy it into the repo.
-- [ ] Pin dependencies, set `minSdk 26`, `compileSdk 36`, application id `kz.agrovision`.
-- [ ] `flutter analyze` and `flutter test` pass on an empty shell.
-- [ ] Commit `chore: scaffold flutter client`.
+- [x] Create the project on the build server with `flutter create`, copy it into the repo.
+- [x] Pin dependencies, set `minSdk 26`, `compileSdk 36`, application id `kz.agrovision`.
+- [x] `flutter analyze` and `flutter test` pass on an empty shell.
+- [x] Commit `chore: scaffold flutter client`.
 
 ### Task 1: Core — Result, Failure, ApiClient
 
@@ -62,9 +65,9 @@
 `Result<T>` with `fold`, `ApiClient(origin, tokenProvider)` exposing `get`, `postJson`, `postMultipart`,
 `delete`, raising `ApiException(status, code, message, retryAfter)`.
 
-- [ ] Failing tests with `http.MockClient`: 401 → `UnauthorizedFailure`, 429 → `RateLimitedFailure("12")`,
+- [x] Failing tests with `http.MockClient`: 401 → `UnauthorizedFailure`, 429 → `RateLimitedFailure("12")`,
   500 with code → `ServerFailure`, network error → `NetworkFailure`.
-- [ ] Implement, run, commit `feat(flutter): add core result and http client`.
+- [x] Implement, run, commit `feat(flutter): add core result and http client`.
 
 ### Task 2: Auth
 
@@ -74,8 +77,8 @@
 Future<void> logout(); Session? cached; }`, `Session { token, expiresIn, account }`, `SignIn` use case,
 `authControllerProvider` (`AsyncValue<Session?>`), `LoginScreen`.
 
-- [ ] Failing tests: login maps `TokenRead`; invalid credentials → `UnauthorizedFailure`; token kept in memory only.
-- [ ] Implement, run, commit `feat(flutter): add authentication`.
+- [x] Failing tests: login maps `TokenRead`; invalid credentials → `UnauthorizedFailure`; token kept in memory only.
+- [x] Implement, run, commit `feat(flutter): add authentication`.
 
 ### Task 3: Catalog
 
@@ -85,8 +88,8 @@ Future<void> logout(); Session? cached; }`, `Session { token, expiresIn, account
 (server `/v1/catalog`), `BundledCatalog` from `assets/data/crops.json` for offline crops,
 `LabelMapper` (`server: "potato__late_blight" ↔ local: "potato_late_blight"`, aliases `corn→maize`).
 
-- [ ] Failing tests: mapping both ways; alias mapping; unsupported crop filtered per mode.
-- [ ] Implement, run, commit `feat(flutter): add catalog and label mapping`.
+- [x] Failing tests: mapping both ways; alias mapping; unsupported crop filtered per mode.
+- [x] Implement, run, commit `feat(flutter): add catalog and label mapping`.
 
 ### Task 4: Online diagnosis
 
@@ -97,9 +100,9 @@ Future<void> logout(); Session? cached; }`, `Session { token, expiresIn, account
 `ServerDiagnosisRepository` (create observation with client UUID → upload photo → create assessment with
 `Idempotency-Key` → poll every 1.5 s ×1.4 up to 10 s, 30 attempts), `DiagnoseLeaf` use case.
 
-- [ ] Failing tests with a fake `ApiClient`: order of calls; retry reuses observation/photo ids; 401 propagates;
+- [x] Failing tests with a fake `ApiClient`: order of calls; retry reuses observation/photo ids; 401 propagates;
   timeout message.
-- [ ] Implement, run, commit `feat(flutter): add server diagnosis flow`.
+- [x] Implement, run, commit `feat(flutter): add server diagnosis flow`.
 
 ### Task 5: Result & home UI
 
@@ -118,8 +121,8 @@ Future<void> logout(); Session? cached; }`, `Session { token, expiresIn, account
 **Interfaces:** `HistoryRepository.page(cursor)`, `delete(id)`, `LocalHistoryStore` (JSON + image files) for
 offline mode, `LoadHistory`, `DeleteEntry`.
 
-- [ ] Failing tests: pagination cursor, delete removes the file, local store survives a round trip.
-- [ ] Implement, run, commit `feat(flutter): add history`.
+- [x] Failing tests: pagination cursor, delete removes the file, local store survives a round trip.
+- [x] Implement, run, commit `feat(flutter): add history`.
 
 ### Task 7: On-device mode
 
@@ -129,9 +132,9 @@ offline mode, `LoadHistory`, `DeleteEntry`.
 `TfliteClassifier.load(crop, inputSize)` (assets `assets/models/<crop>.tflite`, labels from the bundled
 config), `ModelAssetResolver.available(crop)`; `DiagnosisMode { server, onDevice }` + `settings` repository.
 
-- [ ] Failing tests: missing asset → `ModelMissingFailure`; label order maps to configured classes;
+- [x] Failing tests: missing asset → `ModelMissingFailure`; label order maps to configured classes;
   low score → status `uncertain`, never `unrecognized`.
-- [ ] Implement, run, commit `feat(flutter): add on-device diagnosis mode`.
+- [x] Implement, run, commit `feat(flutter): add on-device diagnosis mode`.
 
 ### Task 8: Weather card
 
@@ -140,8 +143,8 @@ config), `ModelAssetResolver.available(crop)`; `DiagnosisMode { server, onDevice
 **Interfaces:** `WeatherRepository.risk(lat, lon, cropId)`, `WeatherRisk` entity,
 `weatherControllerProvider`, opt-in location via `geolocator` (added here), card on home and result.
 
-- [ ] Failing tests: no location → no request; 503 → card hidden; risk level mapping to Russian copy.
-- [ ] Implement, run, commit `feat(flutter): show weather risk`.
+- [x] Failing tests: no location → no request; 503 → card hidden; risk level mapping to Russian copy.
+- [x] Implement, run, commit `feat(flutter): show weather risk`.
 
 ### Task 9: Build and document
 

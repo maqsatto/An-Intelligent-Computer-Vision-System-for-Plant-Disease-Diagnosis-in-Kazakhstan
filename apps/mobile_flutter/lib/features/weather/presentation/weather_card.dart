@@ -2,6 +2,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/theme.dart';
+import '../../../app/ui.dart';
 import '../../diagnosis/domain/diagnosis.dart';
 import '../../diagnosis/presentation/widgets.dart';
 import '../domain/weather_risk.dart';
@@ -17,7 +19,6 @@ class WeatherCard extends ConsumerWidget {
     if (mode != DiagnosisMode.server) return const SizedBox.shrink();
     final enabled = ref.watch(weatherEnabledProvider);
     final weather = ref.watch(weatherControllerProvider);
-    final theme = Theme.of(context);
 
     ref.listen(selectedCropProvider, (previous, next) {
       if (previous != next && ref.read(weatherEnabledProvider)) {
@@ -25,66 +26,89 @@ class WeatherCard extends ConsumerWidget {
       }
     });
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Учесть погоду в моей точке'),
-              subtitle: const Text(
-                'Необязательно. Координаты округляются до ~10 км и не сохраняются.',
-                style: TextStyle(fontSize: 12),
-              ),
-              value: enabled,
-              onChanged: (value) {
-                ref.read(weatherEnabledProvider.notifier).toggle(value);
-                if (value) {
-                  ref.read(weatherControllerProvider.notifier).refresh();
-                } else {
-                  ref.read(weatherControllerProvider.notifier).clear();
-                }
-              },
-            ),
-            if (enabled)
-              weather.when(
-                loading: () => const LinearProgressIndicator(),
-                error: (_, _) => Text(
-                  'Погодный сервис недоступен — прогноз не показан. Диагностика работает.',
-                  style: theme.textTheme.bodySmall,
+    return SoftCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AgroColors.tint,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                data: (risk) => risk == null
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Геопозиция недоступна. Разрешите доступ или введите координаты вручную.',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                          TextButton(
-                            onPressed: () => showWeatherPointDialog(context),
-                            child: const Text('Указать координаты'),
-                          ),
-                        ],
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _WeatherBody(risk: risk),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton(
-                              onPressed: () => showWeatherPointDialog(context),
-                              child: const Text('Изменить координаты'),
-                            ),
-                          ),
-                        ],
-                      ),
+                child: const Icon(Icons.cloud_outlined, size: 21, color: AgroColors.brand),
               ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Погода и риск', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                    Text(
+                      'Необязательно · координаты не сохраняются',
+                      style: TextStyle(fontSize: 11.5, color: AgroColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                value: enabled,
+                activeThumbColor: Colors.white,
+                activeTrackColor: AgroColors.brand,
+                onChanged: (value) {
+                  ref.read(weatherEnabledProvider.notifier).toggle(value);
+                  if (value) {
+                    ref.read(weatherControllerProvider.notifier).refresh();
+                  } else {
+                    ref.read(weatherControllerProvider.notifier).clear();
+                  }
+                },
+              ),
+            ],
+          ),
+          if (enabled) ...[
+            const SizedBox(height: 10),
+            weather.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: LinearProgressIndicator(minHeight: 3),
+              ),
+              error: (_, _) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Notice(
+                    body: 'Погодный сервис недоступен. Диагностика работает без прогноза.',
+                    tone: NoticeTone.warn,
+                  ),
+                  TextButton(
+                    onPressed: () => ref.read(weatherControllerProvider.notifier).refresh(),
+                    child: const Text('Повторить'),
+                  ),
+                ],
+              ),
+              data: (risk) => risk == null
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Геопозиция недоступна — разрешите доступ или введите координаты вручную.',
+                          style: TextStyle(fontSize: 12.5, color: AgroColors.muted, height: 1.35),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => showWeatherPointDialog(context),
+                          icon: const Icon(Icons.edit_location_alt_outlined, size: 18),
+                          label: const Text('Указать координаты'),
+                        ),
+                      ],
+                    )
+                  : _WeatherBody(risk: risk),
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -97,54 +121,122 @@ class _WeatherBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final facts = <String>[
+    final chips = <String>[
       if (risk.facts.temperatureMean != null) '${risk.facts.temperatureMean} °C за 48 ч',
       if (risk.facts.humidityMean != null) 'влажность ${risk.facts.humidityMean} %',
       '${risk.facts.wetHours} ч с RH ≥ 90 %',
       if (risk.facts.rainNext24h != null) 'дождь ${risk.facts.rainNext24h} мм',
-      if (risk.facts.windMaxNext24h != null) 'ветер до ${risk.facts.windMaxNext24h} м/с',
+      if (risk.facts.windMaxNext24h != null) 'ветер ${risk.facts.windMaxNext24h} м/с',
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(facts.join(' · '), style: theme.textTheme.bodySmall),
-        if (risk.history case final history?)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              'За ${history.days} дн.: ${history.wetDays7d} влажных, дождь ${history.rain7d} мм '
-              '(14 дн.: ${history.rain14d} мм).',
-              style: theme.textTheme.bodySmall,
-            ),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final text in chips)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AgroColors.surfaceAlt,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(text, style: const TextStyle(fontSize: 11.5, color: AgroColors.text)),
+              ),
+          ],
+        ),
+        if (risk.history case final history?) ...[
+          const SizedBox(height: 8),
+          Text(
+            'За ${history.days} дн.: ${history.wetDays7d} влажных, дождь ${history.rain7d} мм '
+            '(14 дн.: ${history.rain14d} мм)',
+            style: const TextStyle(fontSize: 12, color: AgroColors.muted),
           ),
+        ],
         const SizedBox(height: 10),
         if (risk.risks.isEmpty)
-          Text('Для этой культуры отдельного погодного правила пока нет.', style: theme.textTheme.bodyMedium)
+          const Text(
+            'Для этой культуры отдельного погодного правила пока нет.',
+            style: TextStyle(fontSize: 13, color: AgroColors.muted),
+          )
         else
           for (final entry in risk.risks.entries.take(4))
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+            Container(
+              margin: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AgroColors.surfaceAlt,
+                borderRadius: BorderRadius.circular(14),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '${humanCondition(entry.key)}: риск ${entry.value.label}.'
-                    '${entry.value.favorableDays7d != null ? ' Сейчас: ${entry.value.currentLabel}; за неделю ${entry.value.favorableDays7d} из ${entry.value.daysWithData7d ?? 7} дней благоприятны.' : ''}',
-                    style: theme.textTheme.bodyMedium,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 5, right: 8),
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: switch (entry.value.level) {
+                              'high' => AgroColors.danger,
+                              'medium' => const Color(0xFFB26A00),
+                              _ => AgroColors.brand,
+                            },
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          '${humanCondition(entry.key)}: риск ${entry.value.label}.'
+                          '${entry.value.favorableDays7d != null ? ' Сейчас: ${entry.value.currentLabel}; за неделю ${entry.value.favorableDays7d} из ${entry.value.daysWithData7d ?? 7} дней благоприятны.' : ''}',
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, height: 1.35),
+                        ),
+                      ),
+                    ],
                   ),
                   if (entry.value.why != null)
-                    Text(entry.value.why!, style: theme.textTheme.bodySmall),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 16, top: 4),
+                      child: Text(
+                        entry.value.why!,
+                        style: const TextStyle(fontSize: 12, color: AgroColors.muted, height: 1.35),
+                      ),
+                    ),
                 ],
               ),
             ),
-        Text('Окно для обработки: ${risk.sprayOk ? 'да' : 'нет'}.', style: theme.textTheme.bodyMedium),
+        Row(
+          children: [
+            Icon(
+              risk.sprayOk ? Icons.check_circle_outline_rounded : Icons.do_not_disturb_alt_rounded,
+              size: 17,
+              color: risk.sprayOk ? AgroColors.brand : AgroColors.muted,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'Окно для обработки: ${risk.sprayOk ? 'да' : 'нет'}',
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+            ),
+          ],
+        ),
         const SizedBox(height: 6),
         Text(
-          'Источник: ${risk.source} · ${risk.fetchedAt.toLocal()} · '
-          'ориентировочно, пороги не валидированы',
-          style: theme.textTheme.bodySmall,
+          'Источник: ${risk.source} · ${risk.fetchedAt.toLocal()} · ориентировочно, пороги не валидированы',
+          style: const TextStyle(fontSize: 11, color: AgroColors.muted),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => showWeatherPointDialog(context),
+            icon: const Icon(Icons.edit_location_alt_outlined, size: 17),
+            label: const Text('Изменить координаты'),
+          ),
         ),
       ],
     );

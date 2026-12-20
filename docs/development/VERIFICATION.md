@@ -71,9 +71,11 @@ Executed on the Windows workstation and the Linux build host (Arch under WSL2, `
 | Real diagnosis plus weather | `POST /api/diagnose` with `webapp/static/samples/potato__late_blight.jpg` and coordinates | `confident`, `potato__late_blight` 94.5 %, weather block attached with the same facts |
 | Live server-mode chain | `scripts`-style smoke script (`live_e2e.py`) against API + worker + KZ bundle on `127.0.0.1:8010` | auth ok; catalog 9 crops, potato assessable; observation created; photo `ready` (98,919 bytes); assessment `completed` by the worker; `potato__late_blight` score 0.9453; feedback saved; history contains the observation; `/v1/model` returns 8 crops |
 | Flutter analyze | `flutter analyze` (Flutter 3.50.3 / Dart 3.14.3) | No issues found |
-| Flutter tests | `flutter test` | 28 passed |
+| Flutter tests | `flutter test` | 31 passed |
+| Flutter local toolchain | Flutter SDK installed at `C:\src\flutter`, Android SDK `%LOCALAPPDATA%\Android\Sdk`, JDK from Android Studio | `flutter analyze` clean, `flutter test` 31 passed, `flutter config` points at the Windows SDK/JDK |
 | Emulator server mode | Android 36 x86_64 AVD, live API + worker + KZ bundle, gallery photo | login → catalog 9 crops → `potato__late_blight` 94.5 % → attention map → feedback saved (`3` rows) → server history shows `Картофель · 13.12.2026 10:52 · 94.5%` → model card shows version, architecture, thresholds, limitations |
 | Emulator on-device mode | Wi-Fi and mobile data disabled (`Active default network: none`) | bundled `potato.tflite` returned `Фитофтороз картофеля` 99.9 % with the field disclaimer and local history entry `99.9%`; no feedback card (no server assessment) |
+| UI redesign | Expo visual language ported to Flutter (`lib/app/theme.dart`, `ui.dart`): login, hero home, result, history, model, weather card, feedback | `flutter analyze` clean, 31 Flutter tests pass; screens rebuilt on `SoftCard`/`GradientButton`/`Notice`/`Meter`; weather coordinates enterable manually when GPS has no fix |
 | Release APK | `flutter build apk --release --split-per-abi` | arm64 APK 62,698,692 bytes, SHA256 `cc1b58356ab7661016eb4799faddbc8d53c2e973c1f4cb963e3479e011a57c8f`; emulator x86_64 APK 65,939,053 bytes, SHA256 `8c0087620102cd401a98bc994f9c5c49de09aeab369977ca89e875ff5eb4c702` |
 
 Notes and limits:

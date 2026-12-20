@@ -3,6 +3,18 @@
 Статус: реализовано (этапы 0–4), проверено на эмуляторе; React Native-клиент удалён. Дата: 2026-12-13.
 Связанные документы: [WEATHER_RISK.md](WEATHER_RISK.md), [MOBILE_REPORT.md](MOBILE_REPORT.md), [MOBILE_KZ_RU.md](MOBILE_KZ_RU.md).
 
+## Визуальный язык
+
+Дизайн перенесён из удалённого Expo-клиента (его `theme.ts` восстановлен из Git):
+глубокий зелёный `#1B6B3A` / `#104D29`, градиент кнопок `#2C8F55 → #1B6B3A`, фон `#F5F8F2`,
+карточки с радиусом 20–22 px и мягкой тенью, hero-блок с орбами и пилюлей «Исследовательский режим».
+Палитра и компоненты живут в `lib/app/theme.dart` и `lib/app/ui.dart` (`SoftCard`, `GradientButton`,
+`Notice`, `Meter`, `StatusBadge`, `SectionTitle`). Экраны входа, главный, результата, истории,
+модели, погодная карточка и отзыв собраны на этих компонентах.
+
+Для локальной сборки на Windows Flutter SDK 3.50.3 установлен в `C:\src\flutter`
+(Android SDK — `%LOCALAPPDATA%\Android\Sdk`, JDK — `jbr` Android Studio).
+
 Реализация: `apps/mobile_flutter/` (см. её README). Проверено на сервере сборки:
 `flutter analyze` без замечаний, `flutter test` — 28 тестов, release-APK собирается
 (модели TFLite кладутся в `assets/models/` вне Git). Серверный режим проверен дважды:

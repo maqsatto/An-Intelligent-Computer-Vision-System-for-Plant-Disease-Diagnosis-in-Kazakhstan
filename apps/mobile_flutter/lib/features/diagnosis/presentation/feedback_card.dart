@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/theme.dart';
+import '../../../app/ui.dart';
 
 /// Feedback never changes the prediction or becomes ground truth; it is only a note
 /// for the team, so the wording stays neutral.
@@ -46,64 +48,79 @@ class _FeedbackCardState extends ConsumerState<FeedbackCard> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     if (_sent) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text('Спасибо, отзыв отправлен. Он не меняет результат.', style: theme.textTheme.bodyMedium),
-        ),
+      return const Notice(
+        title: 'Спасибо',
+        body: 'Отзыв отправлен. Он не меняет результат.',
+        tone: NoticeTone.good,
       );
     }
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Помог ли результат?', style: theme.textTheme.titleMedium),
-            const SizedBox(height: 4),
-            Text(
-              'Отзыв помогает команде, но не является разметкой и не меняет прогноз.',
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _note,
-              maxLength: 1000,
-              minLines: 1,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Комментарий (необязательно)',
-                border: OutlineInputBorder(),
+    return SoftCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AgroColors.tint,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.rate_review_outlined, size: 20, color: AgroColors.brand),
               ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _sending ? null : () => _send(helpful: true, suspectedError: false),
-                    icon: const Icon(Icons.thumb_up_outlined),
-                    label: const Text('Похоже на правду'),
-                  ),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Text(
+                  'Помог ли результат?',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _sending ? null : () => _send(helpful: false, suspectedError: true),
-                    icon: const Icon(Icons.thumb_down_outlined),
-                    label: const Text('Похоже на ошибку'),
-                  ),
-                ),
-              ],
-            ),
-            if (_sending) ...[
-              const SizedBox(height: 8),
-              const LinearProgressIndicator(),
+              ),
             ],
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Отзыв помогает команде, но не является разметкой и не меняет прогноз.',
+            style: TextStyle(fontSize: 12.5, color: AgroColors.muted, height: 1.35),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _note,
+            maxLength: 1000,
+            minLines: 1,
+            maxLines: 3,
+            decoration: const InputDecoration(labelText: 'Комментарий (необязательно)'),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _sending ? null : () => _send(helpful: true, suspectedError: false),
+                  icon: const Icon(Icons.thumb_up_alt_outlined, size: 18),
+                  label: const Text('Похоже на правду'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: AgroColors.dangerTint,
+                    foregroundColor: AgroColors.danger,
+                  ),
+                  onPressed: _sending ? null : () => _send(helpful: false, suspectedError: true),
+                  icon: const Icon(Icons.thumb_down_alt_outlined, size: 18),
+                  label: const Text('Похоже на ошибку'),
+                ),
+              ),
+            ],
+          ),
+          if (_sending) ...[
+            const SizedBox(height: 10),
+            const LinearProgressIndicator(minHeight: 3),
           ],
-        ),
+        ],
       ),
     );
   }
