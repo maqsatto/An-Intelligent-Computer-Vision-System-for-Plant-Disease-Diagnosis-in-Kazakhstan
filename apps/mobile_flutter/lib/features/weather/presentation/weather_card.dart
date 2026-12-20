@@ -95,7 +95,8 @@ class WeatherCard extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Геопозиция недоступна — разрешите доступ или введите координаты вручную.',
+                          'Выберите культуру (или сделайте анализ), чтобы показать погодный риск. '
+                          'Если GPS недоступен — укажите координаты вручную.',
                           style: TextStyle(fontSize: 12.5, color: AgroColors.muted, height: 1.35),
                         ),
                         TextButton.icon(
