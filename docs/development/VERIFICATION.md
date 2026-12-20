@@ -76,7 +76,7 @@ Executed on the Windows workstation and the Linux build host (Arch under WSL2, `
 | Emulator server mode | Android 36 x86_64 AVD, live API + worker + KZ bundle, gallery photo | login → catalog 9 crops → `potato__late_blight` 94.5 % → attention map → feedback saved (`3` rows) → server history shows `Картофель · 13.12.2026 10:52 · 94.5%` → model card shows version, architecture, thresholds, limitations |
 | Emulator on-device mode | Wi-Fi and mobile data disabled (`Active default network: none`) | bundled `potato.tflite` returned `Фитофтороз картофеля` 99.9 % with the field disclaimer and local history entry `99.9%`; no feedback card (no server assessment) |
 | UI redesign | Expo visual language ported to Flutter (`lib/app/theme.dart`, `ui.dart`): login, hero home, result, history, model, weather card, feedback | `flutter analyze` clean, 31 Flutter tests pass; screens rebuilt on `SoftCard`/`GradientButton`/`Notice`/`Meter`; weather coordinates enterable manually when GPS has no fix |
-| Release APK | `flutter build apk --release --split-per-abi` | arm64 APK 62,698,692 bytes, SHA256 `cc1b58356ab7661016eb4799faddbc8d53c2e973c1f4cb963e3479e011a57c8f`; emulator x86_64 APK 65,939,053 bytes, SHA256 `8c0087620102cd401a98bc994f9c5c49de09aeab369977ca89e875ff5eb4c702` |
+| Release APK | `flutter build apk --release --split-per-abi` (built locally on Windows with Flutter 3.50.3 + NDK 28.2.13676358) | arm64 APK 62,700,060 bytes, SHA256 `bf5e72ff5a61826f696ddc41adec8fb8d859d3696eda0af1b4dbe84b0adb9bd3`; emulator x86_64 APK 65,940,421 bytes, SHA256 `ecec1f439fda914b2f6bc76ff20425a3615931960b4aee9474c407da8119a6b9` |
 
 Notes and limits:
 
