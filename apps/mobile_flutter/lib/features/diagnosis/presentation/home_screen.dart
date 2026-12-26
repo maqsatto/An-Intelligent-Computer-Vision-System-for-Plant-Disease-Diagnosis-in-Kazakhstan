@@ -1,4 +1,6 @@
-﻿import 'dart:async';
+import '../../community/community_screen.dart';
+import '../../community/profile_screen.dart';
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:image_picker/image_picker.dart';
@@ -86,11 +88,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   MaterialPageRoute<void>(builder: (_) => const ModelScreen()),
                 ),
                 onServer: () => showApiOriginDialog(context),
-                onLogout: () => ref.read(authControllerProvider.notifier).signOut(),
+                onProfile: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
+                ),
               ),
               const SizedBox(height: 14),
               _Hero(onPick: () => _pick(ImageSource.gallery)),
               const SizedBox(height: 14),
+              if (mode == DiagnosisMode.server) ...[
+                FilledButton.tonal(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const CommunitiesScreen()),
+                  ),
+                  child: const Text('Сообщества'),
+                ),
+                const SizedBox(height: 14),
+              ],
               _ModeSwitch(
                 mode: mode,
                 onChanged: (next) => ref.read(modeControllerProvider.notifier).select(next),
@@ -217,7 +230,7 @@ class _Header extends StatelessWidget {
     required this.onHistory,
     required this.onModel,
     required this.onServer,
-    required this.onLogout,
+    required this.onProfile,
   });
 
   final DiagnosisMode mode;
@@ -225,7 +238,7 @@ class _Header extends StatelessWidget {
   final VoidCallback onHistory;
   final VoidCallback onModel;
   final VoidCallback onServer;
-  final VoidCallback onLogout;
+  final VoidCallback onProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -255,10 +268,10 @@ class _Header extends StatelessWidget {
           SurfaceIconButton(icon: Icons.info_outline_rounded, tooltip: 'О модели', onPressed: onModel),
           const SizedBox(width: 8),
           Tooltip(
-            message: 'Выйти',
+            message: 'Профиль',
             child: InkWell(
               borderRadius: BorderRadius.circular(14),
-              onTap: onLogout,
+              onTap: onProfile,
               child: Container(
                 width: 40,
                 height: 40,

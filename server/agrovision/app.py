@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse
 from starlette.exceptions import HTTPException
 
 from . import schemas as S
+from .community import router as community_router
 from .config import Settings, get_settings
 from .db import make_engine, make_sessions
 from .deps import session
@@ -382,4 +383,5 @@ def create_app(settings: Settings | None = None):
 
         return save_feedback(db, str(assessment_id), actor.id, body)
 
+    app.include_router(community_router)
     return app
