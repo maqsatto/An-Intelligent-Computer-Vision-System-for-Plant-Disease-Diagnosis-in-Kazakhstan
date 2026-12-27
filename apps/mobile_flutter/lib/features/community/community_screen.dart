@@ -183,9 +183,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           filename: 'leaf.jpg',
           fields: {
             'text': text,
-            if (replyTo != null) 'reply_to': replyTo,
+            'reply_to': ?replyTo,
             if (entry != null) 'crop_id': entry.cropId,
-            if (entry?.conditionId case final condition?) 'condition_id': condition,
+            'condition_id': ?entry?.conditionId,
             if (entry?.probability case final probability?) 'probability': '$probability',
           },
         ),
