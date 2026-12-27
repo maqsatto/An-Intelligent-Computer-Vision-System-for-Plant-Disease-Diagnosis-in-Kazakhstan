@@ -10,6 +10,7 @@ class HistoryEntry {
     this.probability,
     this.imagePath,
     this.local = false,
+    this.assessmentId,
   });
 
   final String id;
@@ -20,6 +21,7 @@ class HistoryEntry {
   final double? probability;
   final String? imagePath;
   final bool local;
+  final String? assessmentId;
 }
 
 abstract interface class LocalHistoryWriter {

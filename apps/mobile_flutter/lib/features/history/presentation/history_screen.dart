@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -8,6 +8,7 @@ import '../../../app/providers.dart';
 import '../../../app/theme.dart';
 import '../../../app/ui.dart';
 import '../../../core/error/failure.dart';
+import '../../consult/consult_screen.dart';
 import '../../diagnosis/domain/diagnosis.dart';
 import '../../diagnosis/presentation/widgets.dart';
 import '../domain/history_entry.dart';
@@ -104,7 +105,7 @@ class _HistoryCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final crop = _cropName(ref, entry.cropId);
     final title = entry.conditionId == null ? 'Обработка не завершена' : humanCondition(entry.conditionId!);
-    return SoftCard(
+    final card = SoftCard(
       padding: const EdgeInsets.all(12),
       child: Row(
         children: [
@@ -165,6 +166,15 @@ class _HistoryCard extends ConsumerWidget {
           ),
         ],
       ),
+    );
+    final id = entry.assessmentId;
+    if (id == null || entry.conditionId == null) return card;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => ConsultScreen(assessmentId: id)),
+      ),
+      child: card,
     );
   }
 

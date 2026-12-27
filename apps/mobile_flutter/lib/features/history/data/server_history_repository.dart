@@ -30,6 +30,7 @@ class ServerHistoryRepository implements HistoryRepository {
         : result?['prediction'] as Map<String, dynamic>?;
     return HistoryEntry(
       id: item['id'] as String,
+      assessmentId: completed.isEmpty ? null : completed.last['id'] as String?,
       createdAt: DateTime.tryParse(item['created_at'] as String? ?? '') ?? DateTime.now(),
       cropId: item['crop_id'] as String? ?? 'auto',
       status: result?['model_status'] as String? ?? (completed.isEmpty ? 'pending' : 'unknown'),

@@ -1,4 +1,5 @@
-﻿import 'dart:convert';
+import '../../consult/consult_screen.dart';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -203,6 +204,17 @@ class ResultScreen extends ConsumerWidget {
                         'Решение об обработке принимает агроном.',
                 style: const TextStyle(fontSize: 12, color: AgroColors.muted, height: 1.4),
               ),
+              if (diagnosis.assessmentId != null && diagnosis.status != DiagnosisStatus.unrecognized) ...[
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ConsultScreen(assessmentId: diagnosis.assessmentId!),
+                    ),
+                  ),
+                  child: const Text('Спросить консультанта'),
+                ),
+              ],
               if (diagnosis.assessmentId != null) ...[
                 const SizedBox(height: 16),
                 FeedbackCard(assessmentId: diagnosis.assessmentId!),
